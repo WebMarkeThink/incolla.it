@@ -23,3 +23,4 @@
 - [OpenAPI 3.1 Spec (JSON)](https://incolla.it/openapi.json): Machine-readable REST API schema.
 - [MCP Server Manifest (JSON)](https://incolla.it/mcp.json): Machine-readable MCP Streamable HTTP endpoint and tool definitions.
 - [Health Check (JSON)](https://incolla.it/api/v1/health): Live service status and zero-retention statement.
+- [Source Code (GitHub, MIT)](https://github.com/WebMarkeThink/incolla.it): Open-source TypeScript monorepo.
