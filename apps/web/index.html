@@ -12,8 +12,13 @@
       name="description"
       content="Ispeziona 100% nel browser testi incollati e file (.eml, .docx, .odt, .pdf, .doc, .html) per scoprire caratteri invisibili, Unicode Tags, Trojan Source Bidi, omoglifi e prompt injection. Zero cookie, zero tracce su server."
     />
-    <meta name="theme-color" content="#F7F6F2" />
+    <meta name="theme-color" content="#14171A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="incolla.it" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM Documentation (llms.txt)" />
     <link rel="stylesheet" href="/assets/fonts.css" />
     <script type="application/ld+json">
@@ -73,6 +78,7 @@
             <button type="button" class="lang-btn" data-lang="de" aria-pressed="false">DE</button>
             <button type="button" class="lang-btn" data-lang="zh-CN" aria-pressed="false">中文</button>
           </div>
+          <button type="button" id="install-app-btn" class="a11y-trigger" hidden>App +</button>
           <button
             type="button"
             id="open-a11y-btn"

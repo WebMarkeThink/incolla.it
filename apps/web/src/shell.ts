@@ -86,6 +86,37 @@ export function initShell(onLangChange?: (lang: Lang) => void): ShellController 
   applyLanguage(currentLang, false);
   initAccessibility(() => currentLang);
 
+  // Register offline-first PWA Service Worker
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // ignore SW registration failure in restricted contexts
+      });
+    });
+  }
+
+  // Optional 1-click PWA install button when supported by browser
+  interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  }
+  const installBtn = document.getElementById('install-app-btn') as HTMLButtonElement | null;
+  let deferredPrompt: BeforeInstallPromptEvent | null = null;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e as BeforeInstallPromptEvent;
+    if (installBtn) installBtn.hidden = false;
+  });
+
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+
   return {
     getLang: () => currentLang,
     openLegal,

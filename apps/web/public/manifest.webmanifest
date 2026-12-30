@@ -1,0 +1,32 @@
+{
+  "name": "incolla.it — Verifica Testo Nascosto & Anti-Phishing",
+  "short_name": "incolla.it",
+  "description": "Ispeziona 100% in locale testi, email .eml, DOCX, ODT e PDF per scoprire caratteri invisibili, Unicode smuggling, phishing bancario e prompt injection.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6F2",
+  "theme_color": "#14171A",
+  "lang": "it",
+  "categories": ["security", "utilities", "productivity", "developer"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1829,8 +1829,28 @@ h2 {
   .threats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .header-inner {
+    flex-wrap: wrap;
+    padding: 10px 0 8px;
+    row-gap: 8px;
+  }
   .main-nav {
+    order: 3;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    gap: 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar {
     display: none;
+  }
+  .main-nav a {
+    white-space: nowrap;
+    font-size: 0.88rem;
+    padding: 4px 0;
   }
 }
 
@@ -1839,10 +1859,90 @@ h2 {
     grid-template-columns: 1fr;
   }
   .wrap {
-    padding: 0 16px;
+    padding: 0 14px;
   }
-  .header-inner {
+  .hero-section {
+    padding: 24px 0 44px;
+  }
+  .header-controls {
+    width: 100%;
+    justify-content: space-between;
     flex-wrap: wrap;
-    padding: 10px 0;
+    gap: 8px;
+  }
+  .lang-switcher {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .lang-btn {
+    padding: 6px 7px;
+    font-size: 0.75rem;
+  }
+  .a11y-trigger {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+  textarea#input-text {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+    min-height: 140px;
+    padding: 12px;
+  }
+  .toolbar,
+  .file-dropzone,
+  .input-panel,
+  .verdict-bar,
+  .tab-panel,
+  .workbench-disclaimer {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .action-group {
+    width: 100%;
+  }
+  .action-group button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .verdict-main {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .verdict-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .main-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px 12px;
+  }
+  .main-nav a {
+    font-size: 0.8rem;
+    padding: 3px 0;
+  }
+  .results-tabs,
+  .docs-tabs {
+    padding: 0 8px;
+    overflow-x: visible;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .tab-btn,
+  .docs-tab {
+    white-space: nowrap;
+    padding: 9px 8px;
+    font-size: 0.78rem;
+  }
+  .finding-loc {
+    margin-left: 0;
+    width: 100%;
+  }
+  .callout-banner {
+    padding: 18px 16px;
+  }
+  .callout-banner .btn-primary {
+    width: 100%;
+    text-align: center;
   }
 }
