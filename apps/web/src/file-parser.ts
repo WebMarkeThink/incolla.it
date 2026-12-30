@@ -23,7 +23,20 @@ function getExtension(name: string): string {
   return idx >= 0 ? name.slice(idx + 1).toLowerCase() : '';
 }
 
-function decodeQuotedPrintable(input: string): string {
+function decodeBytesSmart(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    // Many real-world Italian/European .eml files use ISO-8859-1 / Windows-1252 (=E0 -> à, =E8 -> è)
+    try {
+      return new TextDecoder('windows-1252').decode(bytes);
+    } catch {
+      return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    }
+  }
+}
+
+export function decodeQuotedPrintable(input: string): string {
   const unfolded = input.replace(/=\r?\n/g, '');
   const bytes: number[] = [];
   for (let i = 0; i < unfolded.length; i++) {
@@ -35,7 +48,7 @@ function decodeQuotedPrintable(input: string): string {
       bytes.push(unfolded.charCodeAt(i) & 0xff);
     }
   }
-  return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+  return decodeBytesSmart(new Uint8Array(bytes));
 }
 
 function decodeBase64Utf8(input: string): string {
@@ -46,7 +59,7 @@ function decodeBase64Utf8(input: string): string {
     for (let i = 0; i < binary.length; i++) {
       bytes[i] = binary.charCodeAt(i);
     }
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    return decodeBytesSmart(bytes);
   } catch {
     return input;
   }
@@ -203,7 +216,7 @@ function parseMimeEntity(
   }
 }
 
-function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] } {
+export function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] } {
   const artifacts: FileHiddenArtifact[] = [];
   const sections: string[] = [];
 
@@ -274,7 +287,8 @@ export interface PastedStructuredResult {
   hiddenArtifacts: FileHiddenArtifact[];
 }
 
-const RAW_EMAIL_HEADER_REGEX = /^(?:from|to|subject|date|return-path|reply-to|delivered-to|received|mime-version|content-type|message-id):[ \t]+.+/gim;
+const RAW_EMAIL_HEADER_REGEX =
+  /^(?:from|to|subject|date|return-path|reply-to|delivered-to|received|mime-version|content-type|message-id|da|a|oggetto|inviato|rispondi\s+a|de|objet|von|betreff):[ \t]+.+/gim;
 
 /**
  * Automatically detects raw RFC 5322 email source (with headers/MIME) or raw HTML pasted into the textarea.
@@ -283,7 +297,7 @@ export function parsePastedStructuredContent(raw: string): PastedStructuredResul
   const headSample = raw.slice(0, 16_000);
   const headerMatches = headSample.match(RAW_EMAIL_HEADER_REGEX);
   const hasBlankLineSplit = /\r?\n\r?\n/.test(raw);
-  const hasFromOrMime = /^(?:from|return-path|delivered-to|received|mime-version|content-type):/im.test(headSample);
+  const hasFromOrMime = /^(?:from|return-path|delivered-to|received|mime-version|content-type|da|de|von):/im.test(headSample);
 
   if (headerMatches && headerMatches.length >= 2 && hasFromOrMime && hasBlankLineSplit) {
     const parsed = parseEml(raw);
