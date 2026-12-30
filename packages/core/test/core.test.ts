@@ -86,4 +86,23 @@ describe('@incolla/core inspectText & sanitizeText', () => {
   it('enforces maxLength limit', () => {
     expect(() => inspectText('a'.repeat(100), { maxLength: 50 })).toThrow(RangeError);
   });
+
+  it('detects banking phishing messages with urgency, OTP request, and impersonated URLs', () => {
+    const sms =
+      'Avviso urgente: il tuo conto bancario è stato sospeso per un bonifico anomalo. Clicca sul link per verificare e inserisci il codice OTP entro 24 ore: https://intesa-sicurezza-verifica.xyz/login';
+    const res = inspectText(sms);
+    expect(res.clean).toBe(false);
+    expect(res.riskLevel).toBe('critical');
+    expect(res.stats.phishingCount).toBeGreaterThanOrEqual(4);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_ACCOUNT_SUSPENSION_URGENCY')).toBe(true);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_CREDENTIAL_HARVEST')).toBe(true);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_BRAND_IMPERSONATION')).toBe(true);
+  });
+
+  it('detects deceptive @-spoofed URLs and URL shorteners', () => {
+    const msg = 'Verifica subito: https://poste.it@evil-login.top/auth oppure https://bit.ly/3xFakeBank';
+    const res = inspectText(msg);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_URL_AT_SPOOF')).toBe(true);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_URL_SHORTENER')).toBe(true);
+  });
 });

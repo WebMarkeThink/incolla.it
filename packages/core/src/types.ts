@@ -12,7 +12,8 @@ export type FindingCategory =
   | 'non_standard_space'
   | 'homoglyph'
   | 'prompt_injection'
-  | 'encoded_payload';
+  | 'encoded_payload'
+  | 'phishing';
 
 export interface Finding {
   id: string;
@@ -56,6 +57,7 @@ export interface InspectionStats {
   bidiCount: number;
   homoglyphCount: number;
   injectionCount: number;
+  phishingCount: number;
   decodedPayloadCount: number;
   findingsBySeverity: Record<Severity, number>;
   findingsByCategory: Record<FindingCategory, number>;

@@ -1,5 +1,6 @@
 import { scanHomoglyphs } from './homoglyphs.js';
 import { scanInjections } from './injection.js';
+import { scanPhishing } from './phishing.js';
 import { sanitizeText } from './sanitize.js';
 import { DEMO_SAMPLES, encodeUnicodeTags } from './samples.js';
 import type {
@@ -62,6 +63,7 @@ function emptyCategoryCounts(): Record<FindingCategory, number> {
     homoglyph: 0,
     prompt_injection: 0,
     encoded_payload: 0,
+    phishing: 0,
   };
 }
 
@@ -87,12 +89,14 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
   const unicodeRes = scanUnicode(input, lineIndex, reportNonStandardSpaces);
   const homoglyphRes = scanHomoglyphs(input, lineIndex);
   const injectionRes = scanInjections(input, lineIndex, unicodeRes.decodedPayloads);
+  const phishingRes = scanPhishing(input, lineIndex);
 
   const decodedPayloads = [...unicodeRes.decodedPayloads, ...injectionRes.decodedPayloads];
   const findings = [
     ...unicodeRes.findings,
     ...homoglyphRes.findings,
     ...injectionRes.findings,
+    ...phishingRes.findings,
   ].sort((a, b) => a.start - b.start || a.end - b.end);
 
   const findingsBySeverity = emptySeverityCounts();
@@ -117,6 +121,7 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
     bidiCount: unicodeRes.bidiCount,
     homoglyphCount: homoglyphRes.homoglyphCount,
     injectionCount: injectionRes.injectionCount,
+    phishingCount: phishingRes.phishingCount,
     decodedPayloadCount: decodedPayloads.length,
     findingsBySeverity,
     findingsByCategory,

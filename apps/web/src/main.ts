@@ -19,6 +19,7 @@ const statHiddenEl = document.getElementById('stat-hidden')!;
 const statBidiEl = document.getElementById('stat-bidi')!;
 const statHomoglyphEl = document.getElementById('stat-homoglyph')!;
 const statInjectionEl = document.getElementById('stat-injection')!;
+const statPhishingEl = document.getElementById('stat-phishing')!;
 const statDecodedEl = document.getElementById('stat-decoded')!;
 const sanitizeCopyBtn = document.getElementById('sanitize-copy-btn') as HTMLButtonElement;
 const decodedBoxEl = document.getElementById('decoded-box')!;
@@ -249,6 +250,7 @@ function runInspection(): void {
   statBidiEl.textContent = String(result.stats.bidiCount);
   statHomoglyphEl.textContent = String(result.stats.homoglyphCount);
   statInjectionEl.textContent = String(result.stats.injectionCount);
+  statPhishingEl.textContent = String(result.stats.phishingCount);
   statDecodedEl.textContent = String(result.stats.decodedPayloadCount);
 
   findingsCountPillEl.textContent = String(result.findings.length);

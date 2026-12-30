@@ -57,6 +57,7 @@ export interface Dictionary {
   statBidi: string;
   statHomoglyph: string;
   statInjection: string;
+  statPhishing: string;
   statDecoded: string;
   decodedTitle: string;
   decodedSub: string;
@@ -177,6 +178,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: 'bidi',
     statHomoglyph: 'omoglifi',
     statInjection: 'injection',
+    statPhishing: 'phishing',
     statDecoded: 'decodificati',
     decodedTitle: 'Payload nascosto decodificato',
     decodedSub: 'Contenuto invisibile estratto da Unicode Tags, Variation Selectors o Base64',
@@ -297,6 +299,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: 'bidi',
     statHomoglyph: 'homoglyphs',
     statInjection: 'injection',
+    statPhishing: 'phishing',
     statDecoded: 'decoded',
     decodedTitle: 'Decoded hidden payload',
     decodedSub: 'Invisible content extracted from Unicode Tags, Variation Selectors, or Base64',
@@ -417,6 +420,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: 'bidi',
     statHomoglyph: 'homoglyphes',
     statInjection: 'injection',
+    statPhishing: 'phishing',
     statDecoded: 'décodés',
     decodedTitle: 'Charge utile cachée décodée',
     decodedSub: 'Contenu invisible extrait des Unicode Tags, Variation Selectors ou Base64',
@@ -537,6 +541,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: 'bidi',
     statHomoglyph: 'homóglifos',
     statInjection: 'inyección',
+    statPhishing: 'phishing',
     statDecoded: 'decodificados',
     decodedTitle: 'Carga útil oculta decodificada',
     decodedSub: 'Contenido invisible extraído de Unicode Tags, Variation Selectors o Base64',
@@ -657,6 +662,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: 'bidi',
     statHomoglyph: 'homoglyphen',
     statInjection: 'injection',
+    statPhishing: 'phishing',
     statDecoded: 'dekodiert',
     decodedTitle: 'Dekodierte versteckte Nutzlast',
     decodedSub: 'Unsichtbarer Inhalt aus Unicode Tags, Variation Selectors oder Base64 extrahiert',
@@ -777,6 +783,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     statBidi: '双向控制',
     statHomoglyph: '同形字',
     statInjection: '提示注入',
+    statPhishing: '钓鱼风险',
     statDecoded: '已解码载荷',
     decodedTitle: '已解码的隐藏载荷',
     decodedSub: '从 Unicode 标签、变体选择器或 Base64 中提取的不可见内容',

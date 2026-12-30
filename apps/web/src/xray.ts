@@ -64,6 +64,7 @@ export function buildXrayFragment(
         break;
       case 'prompt_injection':
       case 'encoded_payload':
+      case 'phishing':
         token.textContent = f.match;
         break;
     }
