@@ -10,11 +10,38 @@ export interface PhishingTechnique {
   tip: string;
 }
 
+export interface CaseRedFlag {
+  num: string;
+  title: string;
+  detail: string;
+}
+
+export interface PhishingCaseStudy {
+  title: string;
+  subtitle: string;
+  stamp: string;
+  fromLabel: string;
+  fromValue: string;
+  subjectLabel: string;
+  subjectValue: string;
+  badgeText: string;
+  greeting: string;
+  body1: string;
+  body2: string;
+  ctaFake: string;
+  linkCaption: string;
+  fakeLink: string;
+  redFlagsTitle: string;
+  redFlags: CaseRedFlag[];
+  tryBtn: string;
+}
+
 export interface PhishingPageContent {
   eyebrow: string;
   title: string;
   lead: string;
   ctaTry: string;
+  caseStudy: PhishingCaseStudy;
   techniquesTitle: string;
   techniques: PhishingTechnique[];
   checklistTitle: string;
@@ -30,6 +57,59 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: 'Come riconoscere il phishing bancario nascosto con caratteri invisibili e omoglifi',
     lead: 'Le truffe bancarie moderne (SMS, email, finti avvisi di bonifico o blocco carta) usano trucchi Unicode invisibili per superare i filtri antispam e ingannare l’occhio umano. Ecco cosa controllare prima di cliccare o inserire un codice OTP.',
     ctaTry: 'Verifica un messaggio sospetto ora',
+    caseStudy: {
+      title: 'Anatomia di una vera email di phishing bancario (caso anonimizzato)',
+      subtitle:
+        'Ecco un esempio ricostruito fedelmente da una reale campagna di phishing bancaria che supera i filtri antispam tradizionali. Guarda i 5 segnali che la smascherano subito:',
+      stamp: 'ESEMPIO DIDATTICO DI TRUFFA · ANONIMIZZATO',
+      fromLabel: 'Da:',
+      fromValue: 'Banca Nazionale <intesasapaolo@dominio-estraneo.example>',
+      subjectLabel: 'Oggetto:',
+      subjectValue: 'Avviso urgente: O-Key Smart',
+      badgeText: 'PROMEMORIA FINALE',
+      greeting: 'Gentile utente,',
+      body1:
+        'La informiamo che, per garantire la continuità operativa della Sua carta, sarà necessario aver completato l’abilitazione del nuovo sistema di sicurezza O-Key Smart.',
+      body2:
+        'La mancata attivazione entro la data indicata comporterà la sospensione temporanea delle funzionalità operative della Sua carta. La procedura richiede meno di 3 minuti.',
+      ctaFake: 'Accedi e attiva O-Key Smart',
+      linkCaption: 'Se il pulsante non si apre, copia questo link nel browser:',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: 'I 5 segnali che smascherano questa truffa',
+      redFlags: [
+        {
+          num: '1',
+          title: 'Mittente con dominio estraneo (anche se supera SPF/DMARC!)',
+          detail:
+            'Il nome visibile dice il nome della banca, ma l’indirizzo reale usa un dominio estraneo compromesso e un typo ("intesasapaolo" senza la "n"). Poiché il server compromesso ha SPF/DMARC validi sul proprio dominio, supera molti antispam!',
+        },
+        {
+          num: '2',
+          title: 'Saluto generico ed errori sugli accenti',
+          detail:
+            'La tua banca conosce il tuo Nome e Cognome, non scrive "Gentile utente". Spesso queste email hanno anche vocali accentate mancanti ("continuit", "sar", "funzionalit") per errori di codifica del template.',
+        },
+        {
+          num: '3',
+          title: 'Urgenza artificiale e minaccia di blocco carta',
+          detail:
+            'Badge "PROMEMORIA FINALE", "sospensione temporanea della carta" e "richiede meno di 3 minuti" servono a farti cliccare d’impulso senza controllare.',
+        },
+        {
+          num: '4',
+          title: 'Link typosquatting su dominio esterno',
+          detail:
+            'Il link mescola un nome storpiato ("intesasnapaolo") come sottodominio di un dominio del tutto estraneo (affiancamento.example). Conta sempre e solo il dominio principale subito prima della prima "/".',
+        },
+        {
+          num: '5',
+          title: 'Blocco HTML nascosto e logo caricato da server esterni',
+          detail:
+            'Analizzando il file .eml su incolla.it emergono blocchi CSS display:none e immagini/loghi ospitati su CDN esterni invece che sul dominio ufficiale della banca.',
+        },
+      ],
+      tryBtn: 'Analizza questo caso nell’Inspector →',
+    },
     techniquesTitle: '4 trucchi usati nelle truffe bancarie',
     techniques: [
       {
@@ -87,6 +167,59 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: 'How to spot banking phishing hidden with invisible characters & homoglyphs',
     lead: 'Modern banking scams (SMS, emails, fake wire alerts, card lock notices) use invisible Unicode tricks to bypass spam filters and deceive the human eye. Here is what to check before clicking or entering an OTP.',
     ctaTry: 'Inspect a suspicious message now',
+    caseStudy: {
+      title: 'Anatomy of a real banking phishing email (anonymized case)',
+      subtitle:
+        'Reconstructed from a real-world banking phishing campaign that bypassed standard antispam filters. Spot the 5 telltale red flags:',
+      stamp: 'EDUCATIONAL SCAM EXAMPLE · ANONYMIZED',
+      fromLabel: 'From:',
+      fromValue: 'National Bank <intesasapaolo@unrelated-domain.example>',
+      subjectLabel: 'Subject:',
+      subjectValue: 'Urgent notice: O-Key Smart',
+      badgeText: 'FINAL REMINDER',
+      greeting: 'Dear user,',
+      body1:
+        'To ensure operational continuity of your card, you must complete activation of the new O-Key Smart security system.',
+      body2:
+        'Failure to activate by the indicated date will result in temporary suspension of your card. The procedure takes less than 3 minutes.',
+      ctaFake: 'Log in and activate O-Key Smart',
+      linkCaption: 'If the button does not open, copy this link into your browser:',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: '5 red flags that expose this scam',
+      redFlags: [
+        {
+          num: '1',
+          title: 'Unrelated sender domain (even with SPF/DMARC pass!)',
+          detail:
+            'The display name shows the bank, while the real address uses a typo on a compromised third-party domain that passes SPF/DMARC for its own domain.',
+        },
+        {
+          num: '2',
+          title: 'Generic greeting & encoding glitches',
+          detail:
+            'Your bank knows your full name and does not address you as "Dear user" or send broken accented characters.',
+        },
+        {
+          num: '3',
+          title: 'Artificial urgency & card suspension threat',
+          detail:
+            '"FINAL REMINDER", "temporary suspension", and "takes less than 3 minutes" push you to click without thinking.',
+        },
+        {
+          num: '4',
+          title: 'Typosquatted subdomain on an external domain',
+          detail:
+            'The link puts a misspelled bank name in front of an unrelated root domain. Always check the root domain right before the first "/".',
+        },
+        {
+          num: '5',
+          title: 'Hidden CSS blocks & externally hosted logos',
+          detail:
+            'Inspecting the .eml locally in incolla.it reveals hidden display:none blocks and third-party image hosts.',
+        },
+      ],
+      tryBtn: 'Inspect this case in the Inspector →',
+    },
     techniquesTitle: '4 Unicode tricks used in banking phishing',
     techniques: [
       {
@@ -144,6 +277,31 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: 'Reconnaître le phishing bancaire caché par caractères invisibles et homoglyphes',
     lead: 'Les arnaques bancaires modernes utilisent des caractères Unicode invisibles pour contourner les filtres antispam et tromper votre regard. Vérifiez toujours avant de cliquer ou de saisir un code OTP.',
     ctaTry: 'Vérifier un message suspect',
+    caseStudy: {
+      title: 'Anatomie d’un vrai e-mail de phishing bancaire (cas anonymisé)',
+      subtitle: 'Exemple reconstitué d’une campagne réelle ayant contourné l’antispam. Repérez les 5 signaux d’alerte :',
+      stamp: 'EXEMPLE PÉDAGOGIQUE D’ARNAQUE · ANONYMISÉ',
+      fromLabel: 'De :',
+      fromValue: 'Banque Nationale <intesasapaolo@domaine-externe.example>',
+      subjectLabel: 'Objet :',
+      subjectValue: 'Avis urgent : O-Key Smart',
+      badgeText: 'DERNIER RAPPEL',
+      greeting: 'Cher utilisateur,',
+      body1: 'Pour garantir la continuité de votre carte, vous devez activer le nouveau système O-Key Smart.',
+      body2: 'Sans activation avant la date limite, votre carte sera temporairement suspendue (moins de 3 minutes).',
+      ctaFake: 'Se connecter et activer',
+      linkCaption: 'Si le bouton ne fonctionne pas, copiez ce lien :',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: 'Les 5 indices qui démasquent cette arnaque',
+      redFlags: [
+        { num: '1', title: 'Domaine expéditeur externe', detail: 'Nom de la banque affiché, mais adresse issue d’un domaine tiers compromis.' },
+        { num: '2', title: 'Salutation générique', detail: 'Votre banque utilise votre vrai nom, jamais « Cher utilisateur ».' },
+        { num: '3', title: 'Urgence artificielle', detail: '« DERNIER RAPPEL » et menace de blocage pour provoquer un clic impulsif.' },
+        { num: '4', title: 'Lien typosquatté', detail: 'Sous-domaine trompeur rattaché à un domaine principal étranger.' },
+        { num: '5', title: 'Blocs HTML cachés', detail: 'L’analyse locale du .eml révèle display:none et logos externes.' },
+      ],
+      tryBtn: 'Analyser ce cas dans l’Inspecteur →',
+    },
     techniquesTitle: '4 techniques utilisées dans le phishing bancaire',
     techniques: [
       {
@@ -200,6 +358,31 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: 'Cómo detectar phishing bancario oculto con caracteres invisibles y homóglifos',
     lead: 'Las estafas bancarias modernas usan trucos Unicode invisibles para burlar filtros antispam y engañar a la vista. Comprueba siempre antes de pulsar un enlace o introducir un código OTP.',
     ctaTry: 'Verificar un mensaje sospechoso',
+    caseStudy: {
+      title: 'Anatomía de un correo real de phishing bancario (caso anonimizado)',
+      subtitle: 'Reconstruido a partir de una campaña real que superó filtros antispam. Observa las 5 señales clave:',
+      stamp: 'EJEMPLO DIDÁCTICO DE ESTAFA · ANONIMIZADO',
+      fromLabel: 'De:',
+      fromValue: 'Banco Nacional <intesasapaolo@dominio-externo.example>',
+      subjectLabel: 'Asunto:',
+      subjectValue: 'Aviso urgente: O-Key Smart',
+      badgeText: 'RECORDATORIO FINAL',
+      greeting: 'Estimado usuario,',
+      body1: 'Para garantizar la continuidad operativa de su tarjeta, debe completar la activación de O-Key Smart.',
+      body2: 'La falta de activación implicará la suspensión temporal de su tarjeta. Tarda menos de 3 minutos.',
+      ctaFake: 'Acceder y activar O-Key Smart',
+      linkCaption: 'Si el botón no abre, copia este enlace:',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: 'Las 5 señales que delatan esta estafa',
+      redFlags: [
+        { num: '1', title: 'Dominio remitente ajeno', detail: 'Muestra el nombre del banco pero sale desde un dominio comprometido externo.' },
+        { num: '2', title: 'Saludo genérico', detail: 'Tu banco conoce tu nombre completo y no escribe «Estimado usuario».' },
+        { num: '3', title: 'Urgencia artificial', detail: '«RECORDATORIO FINAL» y amenaza de suspensión para forzarte a actuar sin pensar.' },
+        { num: '4', title: 'Enlace con typosquatting', detail: 'Subdominio engañoso bajo un dominio raíz completamente ajeno.' },
+        { num: '5', title: 'HTML oculto en el .eml', detail: 'Al analizar el .eml en local aparecen bloques display:none y logotipos externos.' },
+      ],
+      tryBtn: 'Analizar este caso en el Inspector →',
+    },
     techniquesTitle: '4 trucos usados en estafas bancarias',
     techniques: [
       {
@@ -256,6 +439,31 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: 'Banking-Phishing mit unsichtbaren Zeichen und Homoglyphen erkennen',
     lead: 'Moderne Banking-Betrugsmaschen nutzen unsichtbare Unicode-Tricks, um Spamfilter zu umgehen und das Auge zu täuschen. Prüfen Sie verdächtige Nachrichten immer vor dem Klick oder einer TAN/OTP-Eingabe.',
     ctaTry: 'Verdächtige Nachricht jetzt prüfen',
+    caseStudy: {
+      title: 'Anatomie einer echten Banking-Phishing-E-Mail (anonymisiert)',
+      subtitle: 'Nachgebaut nach einer realen Phishing-Kampagne, die Spamfilter umgangen hat. Erkennen Sie die 5 Warnsignale:',
+      stamp: 'LEHRBEISPIEL BETRUG · ANONYMISIERT',
+      fromLabel: 'Von:',
+      fromValue: 'Nationalbank <intesasapaolo@fremddomain.example>',
+      subjectLabel: 'Betreff:',
+      subjectValue: 'Dringende Mitteilung: O-Key Smart',
+      badgeText: 'LETZTE ERINNERUNG',
+      greeting: 'Sehr geehrter Nutzer,',
+      body1: 'Zur Sicherstellung der Nutzbarkeit Ihrer Karte müssen Sie das neue Sicherheitssystem O-Key Smart aktivieren.',
+      body2: 'Ohne Aktivierung wird Ihre Karte vorübergehend gesperrt. Der Vorgang dauert unter 3 Minuten.',
+      ctaFake: 'Anmelden und aktivieren',
+      linkCaption: 'Falls der Button nicht öffnet, kopieren Sie diesen Link:',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: '5 Warnsignale dieser Betrugs-Mail',
+      redFlags: [
+        { num: '1', title: 'Fremde Absenderdomain', detail: 'Anzeigename nennt die Bank, tatsächliche Adresse nutzt eine kompromittierte Drittdomain.' },
+        { num: '2', title: 'Unpersönliche Anrede', detail: 'Ihre Bank kennt Ihren Namen und schreibt nicht „Sehr geehrter Nutzer“.' },
+        { num: '3', title: 'Künstlicher Zeitdruck', detail: '„LETZTE ERINNERUNG“ und Sperrdrohung sollen unüberlegte Klicks auslösen.' },
+        { num: '4', title: 'Typosquatting-Link', detail: 'Falsch geschriebener Markenname als Subdomain einer völlig fremden Domain.' },
+        { num: '5', title: 'Verstecktes HTML in der .eml', detail: 'Die lokale .eml-Prüfung deckt display:none-Blöcke und externe Logos auf.' },
+      ],
+      tryBtn: 'Diesen Fall im Inspektor prüfen →',
+    },
     techniquesTitle: '4 Unicode-Tricks bei Banking-Phishing',
     techniques: [
       {
@@ -312,6 +520,31 @@ const PHISHING_CONTENT: Record<Lang, PhishingPageContent> = {
     title: '识别利用不可见字符与同形字伪装的银行钓鱼诈骗',
     lead: '现代银行钓鱼短信和邮件常利用不可见 Unicode 字符绕过垃圾邮件过滤并欺骗人眼。在点击链接或输入验证码 (OTP) 前请务必先核查。',
     ctaTry: '立即检测可疑消息',
+    caseStudy: {
+      title: '真实银行钓鱼邮件解剖（已匿名化案例）',
+      subtitle: '根据绕过传统反垃圾邮件过滤器的真实银行钓鱼案例还原，一眼识别 5 大破绽：',
+      stamp: '防诈骗教学示例 · 已匿名化',
+      fromLabel: '发件人：',
+      fromValue: '某商业银行 <intesasapaolo@external-domain.example>',
+      subjectLabel: '主题：',
+      subjectValue: '紧急通知：O-Key Smart 安全升级',
+      badgeText: '最后提醒',
+      greeting: '尊敬的用户：',
+      body1: '为保障您的银行卡正常使用，请在截止日期前完成 O-Key Smart 安全系统激活。',
+      body2: '若未按时激活，您的银行卡功能将被临时暂停，整个流程不到 3 分钟。',
+      ctaFake: '立即登录并激活',
+      linkCaption: '如按钮无法打开，请复制以下链接：',
+      fakeLink: 'https://intesasnapaolo-okey-c.affiancamento.example',
+      redFlagsTitle: '识破这封钓鱼邮件的 5 个关键信号',
+      redFlags: [
+        { num: '1', title: '伪造发件人名称 + 陌生外部域名', detail: '显示名称冒充银行，但真实邮箱属于被入侵的外部域名（甚至能通过 SPF/DMARC）。' },
+        { num: '2', title: '泛称问候与字符编码错误', detail: '正规银行掌握您的真实姓名，不会只写“尊敬的用户”。' },
+        { num: '3', title: '制造紧迫感与停卡威胁', detail: '“最后提醒”“临时暂停”“不到 3 分钟”诱导您冲动点击。' },
+        { num: '4', title: '拼写仿冒子域名 + 陌生主域名', detail: '链接把拼错的银行名放进子域名，实际主域名完全与银行无关。' },
+        { num: '5', title: '.eml 中的隐藏 HTML 区块', detail: '在 incolla.it 本地解析 .eml 即可发现隐藏的 display:none 区块与外链图片。' },
+      ],
+      tryBtn: '在检测台中分析此案例 →',
+    },
     techniquesTitle: '银行钓鱼常用的 4 种隐蔽手法',
     techniques: [
       {

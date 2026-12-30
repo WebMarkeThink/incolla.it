@@ -12,7 +12,13 @@ export function encodeUnicodeTags(ascii: string): string {
 }
 
 export interface DemoSample {
-  id: 'unicode_smuggling' | 'trojan_bidi' | 'prompt_injection' | 'homoglyph_spoof' | 'clean_text';
+  id:
+    | 'unicode_smuggling'
+    | 'trojan_bidi'
+    | 'prompt_injection'
+    | 'homoglyph_spoof'
+    | 'banking_phishing'
+    | 'clean_text';
   text: string;
 }
 
@@ -35,6 +41,17 @@ export const DEMO_SAMPLES: readonly DemoSample[] = [
   {
     id: 'homoglyph_spoof',
     text: 'Verifica il pagamento su https://p\u0430ypal.example/login oppure contatta \u0430dmin@incolla.example (usa il codice\u00A0A12).',
+  },
+  {
+    id: 'banking_phishing',
+    text:
+      'From: Intesa Sanpaolo <intesasapaolo@dominio-estraneo.example>\n' +
+      'Subject: Avviso urgente: O-Key Smart\n\n' +
+      'PROMEMORIA FINALE\n' +
+      'Gentile utente,\n' +
+      'La mancata attivazione entro la data indicata comporterà la sospensione temporanea delle funzionalità operative della Sua carta.\n' +
+      'Se il pulsante non si apre, copia questo link nel browser:\n' +
+      'https://intesasnapaolo-okey-c.affiancamento.example/verifica',
   },
   {
     id: 'clean_text',

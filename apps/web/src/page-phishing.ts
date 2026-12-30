@@ -22,6 +22,112 @@ function renderPhishing(lang: ReturnType<typeof shell.getLang>): void {
   head.append(eyebrow, h1, lead);
   frag.append(head);
 
+  // Real-world anonymized banking phishing case study
+  const cs = c.caseStudy;
+  const caseBlock = document.createElement('div');
+  caseBlock.className = 'guide-block';
+  const caseH2 = document.createElement('h2');
+  caseH2.className = 'guide-subheading';
+  caseH2.textContent = cs.title;
+  const caseSub = document.createElement('p');
+  caseSub.className = 'section-lead';
+  caseSub.style.marginBottom = '18px';
+  caseSub.textContent = cs.subtitle;
+
+  const caseGrid = document.createElement('div');
+  caseGrid.className = 'case-study-grid';
+
+  // Left: realistic anonymized email mockup
+  const mock = document.createElement('div');
+  mock.className = 'phish-mock';
+
+  const stamp = document.createElement('div');
+  stamp.className = 'phish-stamp';
+  stamp.textContent = cs.stamp;
+
+  const headers = document.createElement('div');
+  headers.className = 'phish-headers';
+  const r1 = document.createElement('div');
+  const r1Lbl = document.createElement('strong');
+  r1Lbl.textContent = `${cs.fromLabel} `;
+  const r1Val = document.createElement('code');
+  r1Val.className = 'phish-flag-inline';
+  r1Val.textContent = cs.fromValue;
+  r1.append(r1Lbl, r1Val);
+
+  const r2 = document.createElement('div');
+  const r2Lbl = document.createElement('strong');
+  r2Lbl.textContent = `${cs.subjectLabel} `;
+  r2.append(r2Lbl, document.createTextNode(cs.subjectValue));
+  headers.append(r1, r2);
+
+  const mockBody = document.createElement('div');
+  mockBody.className = 'phish-mock-body';
+
+  const fakeBadge = document.createElement('span');
+  fakeBadge.className = 'phish-fake-badge';
+  fakeBadge.textContent = cs.badgeText;
+
+  const greet = document.createElement('p');
+  greet.className = 'phish-greet';
+  greet.textContent = cs.greeting;
+
+  const p1 = document.createElement('p');
+  p1.textContent = cs.body1;
+  const p2 = document.createElement('p');
+  p2.textContent = cs.body2;
+
+  const fakeBtn = document.createElement('div');
+  fakeBtn.className = 'phish-fake-cta';
+  fakeBtn.textContent = cs.ctaFake;
+
+  const linkCap = document.createElement('p');
+  linkCap.className = 'phish-link-cap';
+  linkCap.textContent = cs.linkCaption;
+
+  const fakeUrl = document.createElement('div');
+  fakeUrl.className = 'phish-fake-url';
+  fakeUrl.textContent = cs.fakeLink;
+
+  mockBody.append(fakeBadge, greet, p1, p2, fakeBtn, linkCap, fakeUrl);
+  mock.append(stamp, headers, mockBody);
+
+  // Right: 5 numbered red flags + CTA to Inspector
+  const flagsPanel = document.createElement('div');
+  flagsPanel.className = 'phish-flags-panel';
+  const flagsTitle = document.createElement('h3');
+  flagsTitle.textContent = cs.redFlagsTitle;
+  flagsPanel.append(flagsTitle);
+
+  for (const rf of cs.redFlags) {
+    const row = document.createElement('div');
+    row.className = 'red-flag-row';
+    const num = document.createElement('span');
+    num.className = 'red-flag-num';
+    num.textContent = rf.num;
+    const content = document.createElement('div');
+    const rt = document.createElement('strong');
+    rt.textContent = rf.title;
+    const rd = document.createElement('p');
+    rd.textContent = rf.detail;
+    content.append(rt, rd);
+    row.append(num, content);
+    flagsPanel.append(row);
+  }
+
+  const tryCaseLink = document.createElement('a');
+  tryCaseLink.className = 'btn-primary';
+  tryCaseLink.href = `/?sample=banking_phishing&lang=${lang}`;
+  tryCaseLink.textContent = cs.tryBtn;
+  tryCaseLink.style.textDecoration = 'none';
+  tryCaseLink.style.display = 'inline-block';
+  tryCaseLink.style.marginTop = '8px';
+  flagsPanel.append(tryCaseLink);
+
+  caseGrid.append(mock, flagsPanel);
+  caseBlock.append(caseH2, caseSub, caseGrid);
+  frag.append(caseBlock);
+
   // 4 Techniques
   const techBlock = document.createElement('div');
   techBlock.className = 'guide-block';

@@ -317,6 +317,170 @@ html[data-reading-guide='true'] .reading-guide {
   color: var(--ink-muted);
 }
 
+/* Anonymized Banking Phishing Case Study */
+.case-study-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.phish-mock {
+  background: var(--surface);
+  border: 2px solid #fda4af;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.phish-stamp {
+  background: #881337;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 7px 14px;
+  text-align: center;
+}
+
+.phish-headers {
+  background: #fff1f2;
+  border-bottom: 1px solid #fecdd3;
+  padding: 12px 16px;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phish-flag-inline {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: #ffe4e6;
+  color: #881337;
+  padding: 1px 6px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+
+.phish-mock-body {
+  padding: 18px 20px;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.phish-mock-body p {
+  margin: 0 0 10px;
+}
+
+.phish-fake-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  padding: 3px 9px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+.phish-greet {
+  font-weight: 700;
+}
+
+.phish-fake-cta {
+  margin: 14px auto;
+  text-align: center;
+  background: #15803d;
+  color: #fff;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  max-width: 260px;
+  opacity: 0.9;
+  user-select: none;
+}
+
+.phish-link-cap {
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-bottom: 4px !important;
+}
+
+.phish-fake-url {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #881337;
+  background: #ffe4e6;
+  border: 1px dashed #fda4af;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  word-break: break-all;
+}
+
+.phish-flags-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.phish-flags-panel h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+
+.red-flag-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.red-flag-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #881337;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.red-flag-row strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.red-flag-row p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .case-study-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ai-files-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

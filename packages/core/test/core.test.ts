@@ -105,4 +105,13 @@ describe('@incolla/core inspectText & sanitizeText', () => {
     expect(res.findings.some((f) => f.ruleId === 'PHISHING_URL_AT_SPOOF')).toBe(true);
     expect(res.findings.some((f) => f.ruleId === 'PHISHING_URL_SHORTENER')).toBe(true);
   });
+
+  it('detects real-world anonymized banking phishing with spoofed From header and typosquatting URL', () => {
+    const sample = DEMO_SAMPLES.find((s) => s.id === 'banking_phishing')!;
+    const res = inspectText(sample.text);
+    expect(res.riskLevel).toBe('critical');
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_SENDER_IMPERSONATION')).toBe(true);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_ACCOUNT_SUSPENSION_URGENCY')).toBe(true);
+    expect(res.findings.some((f) => f.ruleId === 'PHISHING_BRAND_IMPERSONATION')).toBe(true);
+  });
 });

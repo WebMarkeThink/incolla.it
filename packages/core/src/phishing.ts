@@ -26,7 +26,7 @@ const PHISHING_TEXT_RULES: readonly PhishingRule[] = [
     description:
       'Creates artificial urgency by claiming a bank account, card, or payment was suspended, blocked, or shows unauthorized activity.',
     pattern:
-      /\b(?:(?:il\s+tuo\s+|la\s+tua\s+)?(?:conto(?:\s+bancario|\s+corrente)?|carta(?:\s+di\s+credito|\s+di\s+debito)?|account|profilo|accesso)\s+(?:[èe]\s+stat[oa]\s+|verr[àa]\s+|sar[àa]\s+)?(?:bloccato|bloccata|sospeso|sospesa|limitato|limitata|disattivato|disattivata|temporaneamente\s+sospes[oa])|(?:bonifico|pagamento|transazione|accesso|movimento)\s+(?:anomalo|sospetto|non\s+autorizzato)|(?:your\s+)?(?:bank\s+)?(?:account|card)\s+(?:has\s+been\s+|will\s+be\s+)?(?:suspended|locked|blocked|restricted|disabled)|unauthorized\s+(?:transaction|transfer|login|payment)|unusual\s+(?:sign-?in|login|activity)|votre\s+compte\s+(?:bancaire\s+)?(?:a\s+[ée]t[ée]\s+)?(?:suspendu|bloqu[ée])|tu\s+cuenta\s+(?:bancaria\s+)?(?:ha\s+sido\s+)?(?:suspendida|bloqueada)|ihr\s+(?:bank)?konto\s+wurde\s+(?:gesperrt|eingeschr[äa]nkt))\b/gi,
+      /\b(?:(?:il\s+tuo\s+|la\s+tua\s+)?(?:conto(?:\s+bancario|\s+corrente)?|carta(?:\s+di\s+credito|\s+di\s+debito)?|account|profilo|accesso)\s+(?:[èe]\s+stat[oa]\s+|verr[àa]\s+|sar[àa]\s+)?(?:bloccato|bloccata|sospeso|sospesa|limitato|limitata|disattivato|disattivata|temporaneamente\s+sospes[oa])|(?:sospensione\s+temporanea|mancata\s+attivazione|continuit[àa]?\s+operativa\s+della\s+sua\s+carta|avviso\s+urgente\s*:?\s*(?:o-?key|sicurezza|carta|conto))|(?:bonifico|pagamento|transazione|accesso|movimento)\s+(?:anomalo|sospetto|non\s+autorizzato)|(?:your\s+)?(?:bank\s+)?(?:account|card)\s+(?:has\s+been\s+|will\s+be\s+)?(?:suspended|locked|blocked|restricted|disabled)|unauthorized\s+(?:transaction|transfer|login|payment)|unusual\s+(?:sign-?in|login|activity)|votre\s+compte\s+(?:bancaire\s+)?(?:a\s+[ée]t[ée]\s+)?(?:suspendu|bloqu[ée])|tu\s+cuenta\s+(?:bancaria\s+)?(?:ha\s+sido\s+)?(?:suspendida|bloqueada)|ihr\s+(?:bank)?konto\s+wurde\s+(?:gesperrt|eingeschr[äa]nkt))\b/gi,
   },
   {
     ruleId: 'PHISHING_URGENT_ACTION_CTA',
@@ -98,7 +98,9 @@ const HIGH_ABUSE_TLDS = new Set([
 ]);
 
 const IMPERSONATED_BRAND_REGEX =
-  /\b(?:intesa|sanpaolo|unicredit|poste(?:italiane)?|postepay|bnl|fineco|mediolanum|mps|bper|banco|banca|nexi|paypal|revolut|n26|ing|widiba|illimity|inps|agenziaentrate|spid|pagopa|amazon|apple|icloud|microsoft|netflix|dhl|brt|gls|sda|ups|fedex)\b/i;
+  /(?:intesa|sanpaolo|intesas[a-z]{1,2}paolo|o-?key|unicredit|poste(?:italiane)?|postepay|bnl|fineco|mediolanum|mps|bper|banco|banca|nexi|paypal|revolut|n26|ing|widiba|illimity|inps|agenziaentrate|spid|pagopa|amazon|apple|icloud|microsoft|netflix|dhl|brt|gls|sda|ups|fedex)/i;
+
+const FROM_HEADER_REGEX = /^from:\s*([^\r\n<]*?)\s*<([^@\s<>]+@([a-z0-9.-]+\.[a-z]{2,}))>/gim;
 
 const OFFICIAL_DOMAIN_ALLOWLIST = new Set([
   'intesasanpaolo.com',
@@ -173,6 +175,36 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
         line: pos.line,
         column: pos.column,
         match: m[0].slice(0, 200),
+      });
+    }
+  }
+
+  // 1b. Email sender display-name / local-part brand spoofing (From: Bank Name <...@unrelated-domain>)
+  FROM_HEADER_REGEX.lastIndex = 0;
+  let fromMatch: RegExpExecArray | null;
+  while ((fromMatch = FROM_HEADER_REGEX.exec(text)) !== null) {
+    const displayName = (fromMatch[1] ?? '').trim();
+    const fullEmail = (fromMatch[2] ?? '').trim();
+    const senderDomain = (fromMatch[3] ?? '').toLowerCase();
+    const localPart = fullEmail.split('@')[0] ?? '';
+
+    if ((IMPERSONATED_BRAND_REGEX.test(displayName) || IMPERSONATED_BRAND_REGEX.test(localPart)) && !isOfficialDomain(senderDomain)) {
+      const start = fromMatch.index;
+      const end = start + fromMatch[0].length;
+      const pos = offsetToLineCol(lineIndex, start);
+      phishingCount++;
+      findings.push({
+        id: `phish-from-${++seqId}`,
+        category: 'phishing',
+        severity: 'critical',
+        ruleId: 'PHISHING_SENDER_IMPERSONATION',
+        title: `Spoofed sender: "${displayName || localPart}" sent from unrelated domain (${senderDomain})`,
+        description: `The sender claims to be "${displayName || localPart}" but the actual email domain "${senderDomain}" is not an official domain for this brand — a hallmark of compromised-server banking phishing.`,
+        start,
+        end,
+        line: pos.line,
+        column: pos.column,
+        match: fromMatch[0].slice(0, 200),
       });
     }
   }
