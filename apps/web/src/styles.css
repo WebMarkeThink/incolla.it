@@ -1425,7 +1425,28 @@ h2 {
 .footer-legal-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 14px;
+}
+
+.donate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: #c8ff00;
+  color: #14171a !important;
+  border: 1.5px solid #14171a;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.donate-pill:hover {
+  background: #d8ff4d;
+  transform: translateY(-1px);
 }
 
 .link-btn {

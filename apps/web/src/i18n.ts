@@ -88,6 +88,7 @@ export interface Dictionary {
   t6Desc: string;
   footerPrivacy: string;
   footerCreditPrefix: string;
+  donateLabel: string;
   linkPrivacy: string;
   linkCookie: string;
   linkLegal: string;
@@ -208,6 +209,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: 'Ispeziona in locale .eml, .docx, .odt, .pdf, .html (commenti, <w:vanish/>, testo bianco/micro) ed escape ANSI.',
     footerPrivacy: 'Zero cookie, nessun tracciamento, nessun testo o file salvato.',
     footerCreditPrefix: 'Realizzato da',
+    donateLabel: 'Sostieni con PayPal',
     linkPrivacy: 'Privacy Policy',
     linkCookie: 'Cookie Policy (Zero Cookie)',
     linkLegal: 'Note Legali',
@@ -327,6 +329,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: 'Inspects .eml, .docx, .odt, .pdf, .html locally (HTML comments, <w:vanish/>, white/micro text) and terminal ANSI escapes.',
     footerPrivacy: 'Zero cookies, zero tracking, zero text or files stored.',
     footerCreditPrefix: 'Built by',
+    donateLabel: 'Support via PayPal',
     linkPrivacy: 'Privacy Policy',
     linkCookie: 'Cookie Policy (Zero Cookie)',
     linkLegal: 'Legal Notice',
@@ -446,6 +449,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: 'Inspecte localement .eml, .docx, .odt, .pdf, .html (commentaires, <w:vanish/>, texte blanc/micro) et séquences ANSI.',
     footerPrivacy: 'Zéro cookie, aucun suivi, aucun texte ni fichier enregistré.',
     footerCreditPrefix: 'Réalisé par',
+    donateLabel: 'Soutenir avec PayPal',
     linkPrivacy: 'Confidentialité',
     linkCookie: 'Politique Cookies (Zéro Cookie)',
     linkLegal: 'Mentions Légales',
@@ -565,6 +569,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: 'Inspecciona en local .eml, .docx, .odt, .pdf, .html (comentarios, <w:vanish/>, texto blanco/micro) y códigos ANSI.',
     footerPrivacy: 'Cero cookies, sin rastreo, ningún texto ni archivo guardado.',
     footerCreditPrefix: 'Desarrollado por',
+    donateLabel: 'Apoyar con PayPal',
     linkPrivacy: 'Privacidad',
     linkCookie: 'Política de Cookies (Cero Cookies)',
     linkLegal: 'Aviso Legal',
@@ -684,6 +689,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: 'Prüft lokal .eml, .docx, .odt, .pdf, .html (Kommentare, <w:vanish/>, Weiß-/Mikrotext) und ANSI-Sequenzen.',
     footerPrivacy: 'Keine Cookies, kein Tracking, keine gespeicherten Texte oder Dateien.',
     footerCreditPrefix: 'Erstellt von',
+    donateLabel: 'Mit PayPal unterstützen',
     linkPrivacy: 'Datenschutz',
     linkCookie: 'Cookie-Richtlinie (Zero Cookie)',
     linkLegal: 'Impressum',
@@ -803,6 +809,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     t6Desc: '本地解析 .eml、.docx、.odt、.pdf、.html（隐藏注释、<w:vanish/>、白字/微字）与终端 ANSI 转义。',
     footerPrivacy: '零 Cookie、无追踪、不保存任何文本或文件。',
     footerCreditPrefix: '技术支持：',
+    donateLabel: '通过 PayPal 支持我们',
     linkPrivacy: '隐私政策',
     linkCookie: 'Cookie 政策（零 Cookie）',
     linkLegal: '法律声明',
