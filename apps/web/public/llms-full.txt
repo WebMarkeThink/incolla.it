@@ -1,0 +1,95 @@
+# incolla.it — Full Technical & Security Reference (for AI Agents & Search Engines)
+
+## Overview
+
+**incolla.it** is a deterministic inspection service built by **Caput Mundi Italia s.r.l.** ([WebMarkeThink.it](https://www.webmarkethink.it)) to uncover hidden text, invisible Unicode smuggling, banking phishing spoofing, and prompt injection payloads hidden inside untrusted text, emails, and documents.
+
+- **Web Portal**: https://incolla.it/ (100% local in-browser analysis, zero cookies, zero server uploads)
+- **Languages**: Italian (`it`), English (`en`), French (`fr`), Spanish (`es`), German (`de`), Simplified Chinese (`zh-CN`)
+- **REST API Base**: `https://incolla.it/api/v1`
+- **Remote MCP Server (Streamable HTTP)**: `https://incolla.it/mcp`
+- **Privacy Guarantee**: Zero-retention. Neither the web portal nor the stateless Cloudflare Worker API/MCP logs or stores submitted text.
+
+---
+
+## Threat Categories Detected (`@incolla/core`)
+
+1. **Unicode Tag Smuggling (`U+E0000–U+E007F`)**: Detects and decodes invisible ASCII instructions smuggled into text or prompts.
+2. **Variation Selector Smuggling (`U+FE00–U+FE0F`, `U+E0100–U+E01EF`)**: Detects and decodes anomalous runs of variation selectors hiding bytes behind a single visible character or emoji.
+3. **Trojan Source / Bidi Overrides (`CVE-2021-42574`)**: Flags `RLO`, `LRO`, `RLE`, `LRE`, `PDF`, `LRI`, `RLI`, `FSI`, `PDI` used to visually reorder source code or spoof file extensions (e.g. `invoice_gpj.exe`).
+4. **Zero-Width & Format Characters**: Detects `ZWSP` (`U+200B`), `ZWNJ`, `ZWJ`, `WORD JOINER`, `SOFT HYPHEN`, misplaced `BOM` (`U+FEFF`), `BRAILLE BLANK`, etc. Often used to bypass banking anti-spam filters or watermark text.
+5. **Mixed-Script Homoglyphs / Confusables**: Detects Cyrillic and Greek lookalikes mixed with Latin characters in domains, emails, and identifiers (e.g. `pаypal.example` with Cyrillic `U+0430` instead of Latin `a`).
+6. **ANSI Terminal Escapes & Control Bytes**: Flags ANSI CSI/OSC sequences and C0/C1 control characters (`NUL`, `BS`, etc.) that hide or spoof CLI/agent logs.
+7. **AI Prompt Injection & Agent Command Directives**: Detects instruction overrides (EN/IT/ES), role/persona hijacking, system prompt extraction attempts, spoofed LLM chat delimiters (`<|im_start|>`, `### SYSTEM`, `<<SYS>>`), shell/tool execution directives, Markdown image exfiltration URLs, and suspicious Base64 payloads — both in visible text and inside decoded hidden Unicode payloads.
+8. **Client-Side Document Hidden Text**: In the web portal, `.eml`, `.docx`, `.odt`, `.pdf`, `.doc`, and `.html` files are parsed locally in browser memory to uncover `<w:vanish/>` hidden runs, white `#FFFFFF` text, micro-font (`<= 1.5pt`), `text:display="none"`, HTML comments, and CSS-hidden elements (`display:none`, `opacity:0`, `font-size:0`).
+
+---
+
+## REST API Reference
+
+All endpoints accept and return `application/json`, enforce a `256 KB` payload limit (HTTP `413` if exceeded), set `Cache-Control: no-store`, and are stateless.
+
+### `GET /api/v1/health`
+Returns service status, version, `zeroRetention: true`, and endpoint list.
+
+### `POST /api/v1/inspect`
+Request body:
+```json
+{
+  "text": "Untrusted text to inspect",
+  "reportNonStandardSpaces": true
+}
+```
+Response includes: `riskScore` (0–100), `riskLevel` (`clean | low | medium | high | critical`), `clean` (boolean), `stats`, `decodedPayloads`, and `findings` (with exact line, column, codepoints, ruleId, severity, and decoded text).
+
+### `POST /api/v1/sanitize`
+Request body:
+```json
+{
+  "text": "Text to clean",
+  "options": {
+    "removeUnicodeTags": true,
+    "removeVariationSelectors": true,
+    "removeZeroWidth": true,
+    "removeBidiControls": true,
+    "removeAnsiEscapes": true,
+    "removeControlChars": true,
+    "normalizeSpaces": true,
+    "normalizeHomoglyphs": false
+  }
+}
+```
+Returns `{ "sanitized": "...", "changed": true, "removedCount": 5, "replacedCount": 1, "removedByCategory": {} }`.
+
+---
+
+## Remote MCP Server Reference
+
+- **Endpoint**: `POST https://incolla.it/mcp`
+- **Transport**: Streamable HTTP (JSON-RPC 2.0, MCP protocol `2025-03-26`)
+- **Tools**:
+  1. `inspect_text({ text: string, reportNonStandardSpaces?: boolean })`
+  2. `sanitize_text({ text: string, normalizeHomoglyphs?: boolean, normalizeSpaces?: boolean })`
+
+Client configuration example:
+```json
+{
+  "mcpServers": {
+    "incolla": {
+      "url": "https://incolla.it/mcp",
+      "transport": "streamable-http"
+    }
+  }
+}
+```
+
+---
+
+## Company & Legal
+
+- **Controller**: Caput Mundi Italia s.r.l.
+- **VAT / Tax ID**: IT05080860967 · **SDI**: 6EWHWLT
+- **Registered Office**: Via Luigi Ornato 134, 20162 Milano (MI), Italy
+- **Operational Office**: Via Santini 1, 20015 Parabiago (MI), Italy
+- **Privacy Contact**: privacy@caputmundi.eu
+- **Disclaimer**: incolla.it is a deterministic diagnostic tool provided "as is". Absence of alerts does not guarantee that a text or file is completely safe.

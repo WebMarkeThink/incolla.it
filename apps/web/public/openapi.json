@@ -1,0 +1,123 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "incolla.it Inspection & Sanitization API",
+    "version": "0.1.0",
+    "description": "Stateless, zero-retention REST API to inspect untrusted text for invisible Unicode characters, Unicode Tag smuggling, Trojan Source Bidi overrides, banking phishing homoglyphs, ANSI escapes, and AI prompt injections.",
+    "contact": {
+      "name": "Caput Mundi Italia s.r.l. (WebMarkeThink.it)",
+      "url": "https://incolla.it/api-mcp/",
+      "email": "privacy@caputmundi.eu"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://incolla.it",
+      "description": "Production Cloudflare Edge"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Service health and zero-retention status",
+        "responses": {
+          "200": {
+            "description": "Service status JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "service": { "type": "string" },
+                    "status": { "type": "string" },
+                    "version": { "type": "string" },
+                    "zeroRetention": { "type": "boolean" },
+                    "maxPayloadBytes": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspect": {
+      "post": {
+        "operationId": "inspectText",
+        "summary": "Inspect text for hidden Unicode, homoglyphs, Bidi overrides, and prompt injections",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 262144,
+                    "description": "Untrusted text to inspect (max 256 KB)."
+                  },
+                  "reportNonStandardSpaces": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Include non-standard spaces (e.g. NBSP) as info findings."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspection result with riskScore, riskLevel, decodedPayloads, stats, and findings"
+          },
+          "400": { "description": "Invalid JSON or missing text field" },
+          "413": { "description": "Payload exceeds 256 KB limit" }
+        }
+      }
+    },
+    "/api/v1/sanitize": {
+      "post": {
+        "operationId": "sanitizeText",
+        "summary": "Strip hidden Unicode, Bidi overrides, ANSI escapes, and control characters",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 262144
+                  },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "removeUnicodeTags": { "type": "boolean", "default": true },
+                      "removeVariationSelectors": { "type": "boolean", "default": true },
+                      "removeZeroWidth": { "type": "boolean", "default": true },
+                      "removeBidiControls": { "type": "boolean", "default": true },
+                      "removeAnsiEscapes": { "type": "boolean", "default": true },
+                      "removeControlChars": { "type": "boolean", "default": true },
+                      "normalizeSpaces": { "type": "boolean", "default": true },
+                      "normalizeHomoglyphs": { "type": "boolean", "default": false }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Sanitized text and removal counts" },
+          "400": { "description": "Invalid JSON or missing text field" },
+          "413": { "description": "Payload exceeds 256 KB limit" }
+        }
+      }
+    }
+  }
+}

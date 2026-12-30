@@ -1,0 +1,25 @@
+# incolla.it
+
+> Free, zero-cookie, zero-retention workbench, REST API, and remote MCP Server to inspect untrusted text and files (.eml, .docx, .odt, .pdf, .doc, .html) for hidden Unicode characters, Unicode Tag smuggling, Trojan Source (Bidi), banking phishing homoglyphs, and AI prompt injections. Operated by Caput Mundi Italia s.r.l. (WebMarkeThink.it).
+
+## Core Capabilities
+
+- **100% Client-Side Web Inspector**: All pasted text and dropped files are parsed strictly in browser memory (0 bytes uploaded to any server).
+- **Unicode & Hidden Text Detection**: Unicode Tags (`U+E0000–U+E007F`), Variation Selector smuggling, Zero-Width characters (`U+200B`, `U+FEFF`, etc.), Bidi Trojan Source overrides (`CVE-2021-42574`), mixed-script homoglyphs (Cyrillic/Greek/Latin spoofing), ANSI escape sequences, and control characters.
+- **Document & Email Inspection**: Local extraction of `.eml` (MIME headers, base64, quoted-printable, hidden HTML/CSS), `.docx` (`<w:vanish/>`, white text, micro-font), `.odt` (`text:display="none"`, annotations), `.pdf` (metadata & micro-font), `.doc`, and `.html`.
+- **AI Prompt Injection Detection**: Deterministic detection of instruction overrides, role hijacking, spoofed chat delimiters, agent tool directives, Markdown exfiltration URLs, and suspicious Base64 payloads (including inside decoded hidden Unicode Tags).
+- **Stateless REST API & Remote MCP Server**: Hosted on Cloudflare Workers with zero retention and zero content logging.
+
+## Pages
+
+- [Home — Interactive Inspector](https://incolla.it/): Lightweight paste & local file inspector with X-Ray view and 1-click sanitizer.
+- [Guide & FAQ](https://incolla.it/guida/): Plain-language guide, Human-eye vs AI visual comparisons, and FAQ (IT, EN, FR, ES, DE, ZH).
+- [Banking Phishing Defense Guide](https://incolla.it/phishing/): How homoglyphs, zero-width spam evasion, Bidi attachment spoofing, and hidden EML/PDF payloads are used in banking phishing.
+- [REST API & MCP Server Docs](https://incolla.it/api-mcp/): Developer documentation and copyable snippets for REST API and Streamable HTTP MCP.
+
+## Machine-Readable Endpoints & Specs
+
+- [Full Documentation (Markdown)](https://incolla.it/llms-full.txt): Complete technical reference for AI assistants and crawlers.
+- [OpenAPI 3.1 Spec (JSON)](https://incolla.it/openapi.json): Machine-readable REST API schema.
+- [MCP Server Manifest (JSON)](https://incolla.it/mcp.json): Machine-readable MCP Streamable HTTP endpoint and tool definitions.
+- [Health Check (JSON)](https://incolla.it/api/v1/health): Live service status and zero-retention statement.

@@ -14,7 +14,27 @@
     />
     <meta name="theme-color" content="#F7F6F2" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM Documentation (llms.txt)" />
     <link rel="stylesheet" href="/assets/fonts.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "incolla.it",
+        "url": "https://incolla.it/",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "All",
+        "inLanguage": ["it", "en", "fr", "es", "de", "zh-CN"],
+        "description": "Free, zero-cookie, 100% client-side inspector plus stateless REST API and MCP server to detect hidden Unicode characters, Unicode Tag smuggling, Trojan Source Bidi overrides, banking phishing homoglyphs, and AI prompt injections.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Caput Mundi Italia s.r.l.",
+          "url": "https://www.webmarkethink.it",
+          "email": "privacy@caputmundi.eu"
+        }
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content" data-i18n="skipToContent">Vai al contenuto principale</a>
@@ -23,7 +43,7 @@
 
     <header class="site-header">
       <div class="wrap header-inner">
-        <a class="brand" href="#inspector" aria-label="incolla.it">
+        <a class="brand" href="/" aria-label="incolla.it">
           <svg class="brand-logo" width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
             <rect x="1" y="1" width="34" height="34" rx="9" fill="#C8FF00" stroke="#14171A" stroke-width="2" />
             <rect x="12" y="6.2" width="12" height="4.4" rx="2" fill="#14171A" />
@@ -38,10 +58,10 @@
         </a>
 
         <nav class="main-nav" aria-label="Navigazione principale" data-i18n-aria="ariaMainNav">
-          <a href="#inspector" data-i18n="navInspector">Inspector</a>
-          <a href="#guida-faq" data-i18n="navGuide">Guida &amp; FAQ</a>
-          <a href="#api-mcp" data-i18n="navApiMcp">API &amp; MCP</a>
-          <a href="#threats" data-i18n="navThreats">Cosa rileva</a>
+          <a href="/" aria-current="page" data-i18n="navInspector">Inspector</a>
+          <a href="/guida/" data-i18n="navGuide">Guida &amp; FAQ</a>
+          <a href="/phishing/" data-i18n="navPhishing">Phishing Bancario</a>
+          <a href="/api-mcp/" data-i18n="navApiMcp">API &amp; MCP</a>
         </nav>
 
         <div class="header-controls">
@@ -73,19 +93,20 @@
           <div class="hero-head">
             <div class="privacy-pill">
               <span class="status-dot" aria-hidden="true"></span>
-              <span data-i18n="privacyBadge">Analisi 100% locale nel browser · Zero cookie · Zero retention</span>
+              <span data-i18n="privacyBadge">Analisi 100% locale nel browser · Zero cookie · Zero tracce su server</span>
             </div>
-            <h1 data-i18n="heroTitle">Scopri cosa si nasconde nel testo prima di incollarlo.</h1>
+            <h1 data-i18n="heroTitle">Scopri cosa si nasconde in testi e file prima di incollarli.</h1>
             <p class="hero-lead" data-i18n="heroLead">
-              Verifica istantaneamente caratteri invisibili, Unicode Tag smuggling, override Bidi (Trojan Source),
-              omoglifi e comandi nascosti per agenti AI. Usa il portale web o integra il motore via REST API e MCP.
+              Verifica istantaneamente testo incollato o file (.eml, .docx, .odt, .pdf, .doc, .html) direttamente nel
+              browser: caratteri invisibili, Unicode smuggling, Trojan Source Bidi, omoglifi e comandi nascosti per
+              agenti AI.
             </p>
           </div>
 
           <div class="workbench" aria-label="Workbench di ispezione" data-i18n-aria="ariaWorkbench">
             <div class="toolbar">
               <div class="sample-group">
-                <span class="toolbar-label" data-i18n="samplesLabel">Esempi rapidi:</span>
+                <span class="toolbar-label" data-i18n="samplesLabel">Esempi:</span>
                 <button type="button" class="chip-btn" data-sample="unicode_smuggling" data-i18n="sampleUnicode">
                   Unicode Smuggling
                 </button>
@@ -144,7 +165,7 @@
                 spellcheck="false"
                 autocomplete="off"
                 data-i18n-placeholder="inputPlaceholder"
-                placeholder="Incolla qui un testo, un prompt, un'email, un blocco di codice o un messaggio ricevuto..."
+                placeholder="Incolla qui un testo, un prompt, un'email o trascina un file (.eml, .docx, .odt, .pdf, .doc)..."
               ></textarea>
               <div class="input-meta">
                 <span id="meta-counts">0 caratteri · 0 righe</span>
@@ -165,7 +186,7 @@
                   <div class="verdict-title-row">
                     <span id="risk-badge" class="severity-badge sev-clean" data-i18n="riskClean">PULITO</span>
                     <strong id="verdict-headline" data-i18n="verdictEmpty">
-                      Incolla un testo per iniziare la verifica istantanea.
+                      Incolla un testo o trascina un file per iniziare la verifica istantanea.
                     </strong>
                   </div>
                   <div class="verdict-metrics">
@@ -282,99 +303,36 @@
         </div>
       </section>
 
-      <section id="guida-faq" class="section-plain">
-        <div class="wrap" id="guide-root"></div>
-      </section>
-
-      <section id="api-mcp" class="section-band">
+      <section class="hub-section" aria-labelledby="hub-heading">
         <div class="wrap">
-          <div class="section-head">
-            <span class="eyebrow" data-i18n="apiEyebrow">Per sviluppatori e agenti AI</span>
-            <h2 data-i18n="apiTitle">Integra incolla.it via REST API e MCP Server</h2>
-            <p class="section-lead" data-i18n="apiLead">
-              Lo stesso motore deterministico è esposto su Cloudflare Edge in modalità stateless e zero-retention.
-              Collega il server MCP remoto al tuo agente AI oppure chiama gli endpoint REST dalla tua app.
-            </p>
-          </div>
+          <h2 id="hub-heading" class="guide-subheading" data-i18n="homeCardsTitle">Approfondisci e integra</h2>
+          <div class="hub-grid">
+            <a class="hub-card" href="/guida/">
+              <span class="threat-code">GUIDE · FAQ</span>
+              <h3 data-i18n="navGuide">Guida &amp; FAQ</h3>
+              <p data-i18n="homeCardGuideDesc">
+                Confronti visivi occhio umano vs AI, istruzioni in 3 passi e domande frequenti.
+              </p>
+              <span class="hub-cta" data-i18n="homeOpenPage">Apri sezione →</span>
+            </a>
 
-          <div class="docs-card">
-            <div class="docs-tabs" role="tablist" aria-label="Esempi di integrazione" data-i18n-aria="ariaDocsTabs">
-              <button type="button" class="docs-tab active" role="tab" aria-selected="true" data-doc="mcp-config">
-                MCP Client Config
-              </button>
-              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="rest-inspect">
-                REST /api/v1/inspect
-              </button>
-              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="rest-sanitize">
-                REST /api/v1/sanitize
-              </button>
-              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="mcp-rpc">
-                MCP JSON-RPC
-              </button>
-            </div>
-            <div class="docs-body">
-              <div class="docs-bar">
-                <span id="docs-endpoint" class="mono-tag">POST https://incolla.it/mcp</span>
-                <button type="button" id="copy-doc-btn" class="btn-secondary" data-i18n="btnCopySnippet">
-                  Copia snippet
-                </button>
-              </div>
-              <pre id="docs-code" class="code-block"></pre>
-            </div>
-          </div>
-        </div>
-      </section>
+            <a class="hub-card" href="/phishing/">
+              <span class="threat-code">BANKING · ANTI-SCAM</span>
+              <h3 data-i18n="navPhishing">Phishing Bancario</h3>
+              <p data-i18n="homeCardPhishingDesc">
+                Omoglifi, link clonati, allegati Bidi e analisi locale di email bancarie .eml.
+              </p>
+              <span class="hub-cta" data-i18n="homeOpenPage">Apri sezione →</span>
+            </a>
 
-      <section id="threats" class="section-plain">
-        <div class="wrap">
-          <div class="section-head">
-            <span class="eyebrow" data-i18n="threatsEyebrow">Motore deterministico @incolla/core</span>
-            <h2 data-i18n="threatsTitle">Sei vettori di attacco ispezionati al singolo codepoint</h2>
-          </div>
-
-          <div class="threats-grid">
-            <article class="threat-card">
-              <span class="threat-code">U+E0000–U+E007F</span>
-              <h3 data-i18n="t1Title">Unicode Tag Smuggling</h3>
-              <p data-i18n="t1Desc">
-                Decodifica caratteri Unicode Tag invisibili usati per nascondere istruzioni ASCII dentro testi apparentemente innocui.
+            <a class="hub-card" href="/api-mcp/">
+              <span class="threat-code">REST · MCP · LLMS.TXT</span>
+              <h3 data-i18n="navApiMcp">API &amp; MCP</h3>
+              <p data-i18n="homeCardApiDesc">
+                Endpoint REST stateless, server MCP remoto, OpenAPI 3.1 e file llms.txt per bot AI.
               </p>
-            </article>
-            <article class="threat-card">
-              <span class="threat-code">CVE-2021-42574</span>
-              <h3 data-i18n="t2Title">Trojan Source (Bidi)</h3>
-              <p data-i18n="t2Desc">
-                Individua controlli bidirezionali (RLO, LRO, LRI, RLI, PDF) che invertono l'ordine visivo di codice e comandi.
-              </p>
-            </article>
-            <article class="threat-card">
-              <span class="threat-code">U+200B · U+FEFF</span>
-              <h3 data-i18n="t3Title">Zero-Width &amp; Variation Selectors</h3>
-              <p data-i18n="t3Desc">
-                Rileva spazi a larghezza zero, watermark invisibili e sequenze anomale di Variation Selectors usate per steganografia.
-              </p>
-            </article>
-            <article class="threat-card">
-              <span class="threat-code">PROMPT · AGENT</span>
-              <h3 data-i18n="t4Title">Prompt Injection &amp; Delimitatori</h3>
-              <p data-i18n="t4Desc">
-                Segnala override di istruzioni, role hijacking, falsi token di sistema, comandi tool e link Markdown di esfiltrazione.
-              </p>
-            </article>
-            <article class="threat-card">
-              <span class="threat-code">MIXED-SCRIPT</span>
-              <h3 data-i18n="t5Title">Omoglifi &amp; Confusables</h3>
-              <p data-i18n="t5Desc">
-                Scopre caratteri Cirillici o Greci mescolati al Latino per falsificare domini, email, identificativi o aggirare filtri.
-              </p>
-            </article>
-            <article class="threat-card">
-              <span class="threat-code">ESC [ · C0/C1</span>
-              <h3 data-i18n="t6Title">Sequenze ANSI &amp; Controlli</h3>
-              <p data-i18n="t6Desc">
-                Intercetta escape ANSI da terminale, byte NUL e backspace capaci di occultare output o alterare i log di agenti CLI.
-              </p>
-            </article>
+              <span class="hub-cta" data-i18n="homeOpenPage">Apri sezione →</span>
+            </a>
           </div>
         </div>
       </section>
@@ -400,6 +358,8 @@
             <button type="button" class="link-btn" data-legal="privacy" data-i18n="linkPrivacy">Privacy Policy</button>
             <button type="button" class="link-btn" data-legal="cookie" data-i18n="linkCookie">Cookie Policy (Zero Cookie)</button>
             <button type="button" class="link-btn" data-legal="legal" data-i18n="linkLegal">Note Legali</button>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/openapi.json">openapi.json</a>
           </div>
         </div>
         <div class="footer-bottom">
@@ -416,7 +376,6 @@
       </div>
     </footer>
 
-    <!-- Modale Legale (Privacy, Cookie, Note Legali) -->
     <dialog id="legal-dialog" class="a11y-dialog legal-dialog" aria-labelledby="legal-dialog-title">
       <div class="a11y-head">
         <div>
@@ -428,13 +387,11 @@
       <div id="legal-dialog-body" class="legal-body"></div>
     </dialog>
 
-    <!-- Pannello Accessibilità WCAG 2.2 AA (<dialog> nativo) -->
     <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
       <div class="a11y-head">
         <h2 id="a11y-dialog-title" data-i18n="a11yTitle">Impostazioni di Accessibilità</h2>
         <button type="button" id="close-a11y-btn" class="btn-ghost" data-i18n="a11yClose">Chiudi</button>
       </div>
-
       <div class="a11y-body">
         <div class="a11y-group">
           <span class="a11y-label" data-i18n="a11yFontSize">Dimensione del testo</span>
@@ -445,7 +402,6 @@
             <button type="button" class="scale-btn" data-scale="138" aria-pressed="false">138%</button>
           </div>
         </div>
-
         <div class="a11y-group a11y-switches">
           <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="highContrast">
             <span data-i18n="a11yContrast">Più contrasto</span>
@@ -472,7 +428,6 @@
             <span class="switch-track" aria-hidden="true"></span>
           </button>
         </div>
-
         <div class="a11y-group">
           <span class="a11y-label" data-i18n="a11ySpeech">Lettura vocale locale (Web Speech API)</span>
           <div class="speech-controls">
@@ -486,7 +441,6 @@
           </div>
           <p id="tts-status" class="a11y-hint"></p>
         </div>
-
         <div class="a11y-footer">
           <button type="button" id="a11y-reset-btn" class="btn-ghost" data-i18n="a11yReset">
             Ripristina impostazioni predefinite

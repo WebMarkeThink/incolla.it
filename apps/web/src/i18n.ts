@@ -9,7 +9,15 @@ export interface Dictionary {
   skipToContent: string;
   navInspector: string;
   navGuide: string;
+  navPhishing: string;
   navApiMcp: string;
+  homeCardsTitle: string;
+  homeCardGuideDesc: string;
+  homeCardPhishingDesc: string;
+  homeCardApiDesc: string;
+  homeOpenPage: string;
+  aiResourcesTitle: string;
+  aiResourcesDesc: string;
   navThreats: string;
   a11yButton: string;
   privacyBadge: string;
@@ -119,7 +127,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: 'Vai al contenuto principale',
     navInspector: 'Inspector',
     navGuide: 'Guida & FAQ',
+    navPhishing: 'Phishing Bancario',
     navApiMcp: 'API & MCP',
+    homeCardsTitle: 'Approfondisci e integra',
+    homeCardGuideDesc: 'Confronti visivi occhio umano vs AI, istruzioni in 3 passi e domande frequenti.',
+    homeCardPhishingDesc: 'Omoglifi, link clonati, allegati Bidi e analisi locale di email bancarie .eml.',
+    homeCardApiDesc: 'Endpoint REST stateless, server MCP remoto, OpenAPI 3.1 e file llms.txt per bot AI.',
+    homeOpenPage: 'Apri sezione →',
+    aiResourcesTitle: 'Risorse Machine-Readable per Bot AI e Motori di Ricerca',
+    aiResourcesDesc: 'Specifiche Markdown e JSON esposte direttamente sul dominio per agenti AI, crawler e SDK.',
     navThreats: 'Cosa rileva',
     a11yButton: 'Accessibilità',
     privacyBadge: 'Analisi 100% locale nel browser · Zero cookie · Zero tracce su server',
@@ -230,7 +246,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: 'Skip to main content',
     navInspector: 'Inspector',
     navGuide: 'Guide & FAQ',
+    navPhishing: 'Banking Phishing',
     navApiMcp: 'API & MCP',
+    homeCardsTitle: 'Learn & integrate',
+    homeCardGuideDesc: 'Human-eye vs AI comparisons, 3-step instructions, and plain-language FAQ.',
+    homeCardPhishingDesc: 'Homoglyphs, cloned bank links, Bidi attachments, and local .eml inspection.',
+    homeCardApiDesc: 'Stateless REST endpoints, remote MCP server, OpenAPI 3.1, and llms.txt specs.',
+    homeOpenPage: 'Open page →',
+    aiResourcesTitle: 'Machine-Readable Specs for AI Bots & Search Engines',
+    aiResourcesDesc: 'Markdown and JSON specifications served directly on the domain for AI agents and crawlers.',
     navThreats: 'What it detects',
     a11yButton: 'Accessibility',
     privacyBadge: '100% local in-browser analysis · Zero cookies · Zero server traces',
@@ -341,7 +365,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: 'Aller au contenu principal',
     navInspector: 'Inspecteur',
     navGuide: 'Guide & FAQ',
+    navPhishing: 'Phishing Bancaire',
     navApiMcp: 'API & MCP',
+    homeCardsTitle: 'Approfondir et intégrer',
+    homeCardGuideDesc: 'Comparaisons œil humain vs IA, guide en 3 étapes et FAQ.',
+    homeCardPhishingDesc: 'Homoglyphes, faux liens bancaires, pièces jointes Bidi et analyse .eml locale.',
+    homeCardApiDesc: 'API REST stateless, serveur MCP distant, OpenAPI 3.1 et llms.txt.',
+    homeOpenPage: 'Ouvrir →',
+    aiResourcesTitle: 'Ressources Machine-Readable pour Bots IA & Moteurs',
+    aiResourcesDesc: 'Spécifications Markdown et JSON directement accessibles pour agents IA et crawlers.',
     navThreats: 'Détections',
     a11yButton: 'Accessibilité',
     privacyBadge: 'Analyse 100 % locale dans le navigateur · Zéro cookie · Zéro trace serveur',
@@ -452,7 +484,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: 'Ir al contenido principal',
     navInspector: 'Inspector',
     navGuide: 'Guía y FAQ',
+    navPhishing: 'Phishing Bancario',
     navApiMcp: 'API y MCP',
+    homeCardsTitle: 'Aprende e integra',
+    homeCardGuideDesc: 'Comparaciones ojo humano vs IA, guía en 3 pasos y preguntas frecuentes.',
+    homeCardPhishingDesc: 'Homóglifos, enlaces bancarios clonados, adjuntos Bidi y análisis .eml local.',
+    homeCardApiDesc: 'Endpoints REST stateless, servidor MCP remoto, OpenAPI 3.1 y llms.txt.',
+    homeOpenPage: 'Abrir →',
+    aiResourcesTitle: 'Recursos Machine-Readable para Bots IA y Buscadores',
+    aiResourcesDesc: 'Especificaciones Markdown y JSON servidas en el dominio para agentes IA y crawlers.',
     navThreats: 'Qué detecta',
     a11yButton: 'Accesibilidad',
     privacyBadge: 'Análisis 100 % local en el navegador · Cero cookies · Cero rastros en servidor',
@@ -563,7 +603,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: 'Zum Hauptinhalt springen',
     navInspector: 'Inspektor',
     navGuide: 'Leitfaden & FAQ',
+    navPhishing: 'Banking-Phishing',
     navApiMcp: 'API & MCP',
+    homeCardsTitle: 'Wissen & Integration',
+    homeCardGuideDesc: 'Menschliches Auge vs. KI, 3-Schritte-Anleitung und verständliche FAQ.',
+    homeCardPhishingDesc: 'Homoglyphen, gefälschte Bank-Links, Bidi-Anhänge und lokale .eml-Prüfung.',
+    homeCardApiDesc: 'Zustandslose REST-API, Remote-MCP-Server, OpenAPI 3.1 und llms.txt.',
+    homeOpenPage: 'Öffnen →',
+    aiResourcesTitle: 'Maschinenlesbare Ressourcen für KI-Bots & Suchmaschinen',
+    aiResourcesDesc: 'Markdown- und JSON-Spezifikationen direkt auf der Domain für KI-Agenten und Crawler.',
     navThreats: 'Erkennung',
     a11yButton: 'Barrierefreiheit',
     privacyBadge: '100 % lokale Browser-Analyse · Keine Cookies · Keine Server-Spuren',
@@ -674,7 +722,15 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     skipToContent: '跳转到主要内容',
     navInspector: '检测台',
     navGuide: '指南与 FAQ',
+    navPhishing: '银行防钓鱼',
     navApiMcp: 'API 与 MCP',
+    homeCardsTitle: '深入了解与集成',
+    homeCardGuideDesc: '人眼与 AI 视角对比、3 步使用说明与常见问题解答。',
+    homeCardPhishingDesc: '识别同形字仿冒银行网址、Bidi 伪装附件与本地 .eml 邮件检测。',
+    homeCardApiDesc: '无状态 REST 接口、远程 MCP 服务、OpenAPI 3.1 与 llms.txt 规范。',
+    homeOpenPage: '进入页面 →',
+    aiResourcesTitle: '面向 AI 机器人与搜索引擎的机器可读规范',
+    aiResourcesDesc: '直接部署在域名下的 Markdown 与 JSON 规范文件，方便 AI 代理与爬虫索引。',
     navThreats: '检测能力',
     a11yButton: '无障碍设置',
     privacyBadge: '100% 浏览器本地分析 · 零 Cookie · 服务器零痕迹',
@@ -813,11 +869,14 @@ export function getDict(lang: Lang): Dictionary {
 export function applyLanguage(lang: Lang, announce = false): Dictionary {
   const dict = DICTIONARIES[lang];
   document.documentElement.lang = lang;
-  document.title = dict.metaTitle;
 
-  const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) {
-    metaDesc.setAttribute('content', dict.metaDescription);
+  const isHome = window.location.pathname === '/' || window.location.pathname === '/index.html';
+  if (isHome) {
+    document.title = dict.metaTitle;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', dict.metaDescription);
+    }
   }
 
   try {

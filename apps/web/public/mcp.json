@@ -1,0 +1,43 @@
+{
+  "name": "incolla-it",
+  "version": "0.1.0",
+  "description": "Stateless zero-retention MCP server for inspecting and sanitizing untrusted text against hidden Unicode characters, Unicode Tag smuggling, Bidi Trojan Source overrides, phishing homoglyphs, and AI prompt injections.",
+  "homepage": "https://incolla.it/api-mcp/",
+  "protocolVersion": "2025-03-26",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://incolla.it/mcp"
+  },
+  "privacy": {
+    "zeroRetention": true,
+    "zeroCookies": true,
+    "maxPayloadBytes": 262144
+  },
+  "tools": [
+    {
+      "name": "inspect_text",
+      "description": "Inspects untrusted text for hidden Unicode characters, Unicode Tag smuggling, Variation Selector smuggling, Bidi overrides, homoglyphs, ANSI escapes, and AI prompt injection patterns.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "reportNonStandardSpaces": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    {
+      "name": "sanitize_text",
+      "description": "Removes hidden Unicode tags, zero-width characters, Bidi overrides, ANSI escapes, and control characters from text.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "normalizeHomoglyphs": { "type": "boolean", "default": false },
+          "normalizeSpaces": { "type": "boolean", "default": true }
+        }
+      }
+    }
+  ]
+}
