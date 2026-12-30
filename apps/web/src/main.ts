@@ -224,6 +224,7 @@ function runInspection(): void {
   const text = inputEl.value;
 
   const result = inspectText(text, {
+    maxLength: Math.max(262_144, text.length),
     reportNonStandardSpaces: optNbspEl.checked,
   });
 

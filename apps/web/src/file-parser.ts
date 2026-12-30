@@ -61,6 +61,11 @@ function decodeRfc2047(value: string): string {
   });
 }
 
+function extractEmailDomain(headerVal: string): string | null {
+  const m = /@([a-z0-9.-]+\.[a-z]{2,})/i.exec(headerVal);
+  return m?.[1]?.toLowerCase() ?? null;
+}
+
 function inspectHtmlString(html: string, sourceLabel: string): { text: string; artifacts: FileHiddenArtifact[] } {
   const artifacts: FileHiddenArtifact[] = [];
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -99,10 +104,103 @@ function inspectHtmlString(html: string, sourceLabel: string): { text: string; a
     }
   });
 
+  // 3. Extract all <a href> and <form action> URLs (crucial for HTML phishing emails!)
+  const extractedUrls = new Set<string>();
+  doc.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+    const href = (a.getAttribute('href') ?? '').trim();
+    if (/^https?:\/\//i.test(href)) {
+      extractedUrls.add(href);
+      // Detect link text spoofing (visible text looks like a URL to a different domain)
+      const visible = (a.textContent ?? '').trim();
+      if (/^https?:\/\//i.test(visible)) {
+        try {
+          const visHost = new URL(visible).hostname.toLowerCase();
+          const realHost = new URL(href).hostname.toLowerCase();
+          if (visHost !== realHost) {
+            artifacts.push({
+              source: sourceLabel,
+              label: `Deceptive link mismatch (${visHost} → ${realHost})`,
+              content: `Visible: ${visible}\nActual href: ${href}`,
+            });
+          }
+        } catch {
+          // ignore malformed visible URL
+        }
+      }
+    }
+  });
+
+  doc.querySelectorAll<HTMLFormElement>('form[action]').forEach((form) => {
+    const action = (form.getAttribute('action') ?? '').trim();
+    if (/^https?:\/\//i.test(action)) {
+      extractedUrls.add(action);
+      artifacts.push({
+        source: sourceLabel,
+        label: 'Embedded HTML <form> submission target',
+        content: action,
+      });
+    }
+  });
+
   // Remove script/style before extracting readable text
   doc.querySelectorAll('script, style').forEach((el) => el.remove());
-  const text = (doc.body?.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
-  return { text, artifacts };
+  const visibleText = (doc.body?.textContent ?? '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const urlLines = extractedUrls.size > 0 ? `\n\n[HTML Links]\n${Array.from(extractedUrls).join('\n')}` : '';
+  return { text: `${visibleText}${urlLines}`.trim(), artifacts };
+}
+
+function decodePartBody(partBody: string, encoding: string): string {
+  if (encoding.includes('base64')) return decodeBase64Utf8(partBody);
+  if (encoding.includes('quoted-printable')) return decodeQuotedPrintable(partBody);
+  return partBody;
+}
+
+function parseMimeEntity(
+  rawHeaderBlock: string,
+  rawBodyBlock: string,
+  sections: string[],
+  artifacts: FileHiddenArtifact[],
+  depth: number,
+): void {
+  if (depth > 8) return;
+
+  const unfolded = rawHeaderBlock.replace(/\r?\n[ \t]+/g, ' ');
+  const contentType = (/^content-type:\s*(.+)$/im.exec(unfolded)?.[1] ?? 'text/plain').trim();
+  const ctLower = contentType.toLowerCase();
+  const transferEncoding = (/^content-transfer-encoding:\s*(.+)$/im.exec(unfolded)?.[1] ?? '').trim().toLowerCase();
+
+  if (ctLower.includes('multipart/')) {
+    const bMatch = /boundary\s*=\s*(?:"([^"]+)"|([^;\s]+))/i.exec(contentType);
+    const boundary = bMatch?.[1] ?? bMatch?.[2] ?? '';
+    if (boundary) {
+      const delimiter = `--${boundary}`;
+      const rawParts = rawBodyBlock.split(delimiter);
+      for (let i = 1; i < rawParts.length; i++) {
+        const part = rawParts[i]!;
+        if (part.startsWith('--')) break; // closing boundary
+        const trimmedPart = part.replace(/^\r?\n/, '');
+        const pSplit = trimmedPart.search(/\r?\n\r?\n/);
+        if (pSplit < 0) continue;
+        const pHead = trimmedPart.slice(0, pSplit);
+        const pBody = trimmedPart.slice(pSplit).replace(/^\r?\n\r?\n/, '').replace(/\r?\n$/, '');
+        parseMimeEntity(pHead, pBody, sections, artifacts, depth + 1);
+      }
+      return;
+    }
+  }
+
+  if (ctLower.includes('text/html')) {
+    const decodedHtml = decodePartBody(rawBodyBlock, transferEncoding);
+    const htmlRes = inspectHtmlString(decodedHtml, 'EML text/html');
+    artifacts.push(...htmlRes.artifacts);
+    if (htmlRes.text) sections.push(htmlRes.text);
+    return;
+  }
+
+  if (ctLower.includes('text/plain') || ctLower.startsWith('text/')) {
+    const decoded = decodePartBody(rawBodyBlock, transferEncoding).trim();
+    if (decoded) sections.push(decoded);
+  }
 }
 
 function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] } {
@@ -113,13 +211,12 @@ function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] 
   const headerBlock = splitIdx >= 0 ? raw.slice(0, splitIdx) : raw;
   const bodyBlock = splitIdx >= 0 ? raw.slice(splitIdx).replace(/^\r?\n\r?\n/, '') : '';
 
-  // Unfold RFC 5322 headers
   const unfoldedHeaders = headerBlock.replace(/\r?\n[ \t]+/g, ' ');
   const headerLines = unfoldedHeaders.split(/\r?\n/);
   const keyHeaders: string[] = [];
-  let contentType = 'text/plain';
-  let transferEncoding = '';
-  let boundary = '';
+  let fromVal = '';
+  let replyToVal = '';
+  let returnPathVal = '';
 
   for (const line of headerLines) {
     const colon = line.indexOf(':');
@@ -130,56 +227,42 @@ function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] 
     if (['from', 'to', 'reply-to', 'subject', 'return-path', 'date'].includes(lower)) {
       keyHeaders.push(`${name}: ${val}`);
     }
-    if (lower === 'content-type') {
-      contentType = val;
-      const bMatch = /boundary\s*=\s*"?([^";\s]+)"?/i.exec(val);
-      if (bMatch?.[1]) boundary = bMatch[1];
-    }
-    if (lower === 'content-transfer-encoding') {
-      transferEncoding = val.toLowerCase();
-    }
+    if (lower === 'from') fromVal = val;
+    if (lower === 'reply-to') replyToVal = val;
+    if (lower === 'return-path') returnPathVal = val;
   }
 
   if (keyHeaders.length > 0) {
     sections.push(keyHeaders.join('\n'));
   }
 
-  const decodePartBody = (partBody: string, encoding: string): string => {
-    if (encoding.includes('base64')) return decodeBase64Utf8(partBody);
-    if (encoding.includes('quoted-printable')) return decodeQuotedPrintable(partBody);
-    return partBody;
-  };
+  // Flag sender domain mismatches (From vs Reply-To / Return-Path)
+  const fromDom = extractEmailDomain(fromVal);
+  const replyDom = extractEmailDomain(replyToVal);
+  const returnDom = extractEmailDomain(returnPathVal);
+  if (fromDom && replyDom && fromDom !== replyDom) {
+    artifacts.push({
+      source: 'EML Headers',
+      label: `Reply-To domain mismatch (${fromDom} ≠ ${replyDom})`,
+      content: `From: ${fromVal}\nReply-To: ${replyToVal}`,
+    });
+  }
+  if (fromDom && returnDom && fromDom !== returnDom && !returnDom.endsWith(`.${fromDom}`)) {
+    artifacts.push({
+      source: 'EML Headers',
+      label: `Return-Path domain mismatch (${fromDom} ≠ ${returnDom})`,
+      content: `From: ${fromVal}\nReturn-Path: ${returnPathVal}`,
+    });
+  }
 
-  if (boundary) {
-    const rawParts = bodyBlock.split(`--${boundary}`);
-    for (const part of rawParts) {
-      const trimmed = part.trim();
-      if (!trimmed || trimmed === '--') continue;
-      const pSplit = part.search(/\r?\n\r?\n/);
-      if (pSplit < 0) continue;
-      const pHead = part.slice(0, pSplit).replace(/\r?\n[ \t]+/g, ' ');
-      const pBody = part.slice(pSplit).replace(/^\r?\n\r?\n/, '').replace(/\r?\n--$/, '');
-      const pCt = (/^content-type:\s*(.+)$/im.exec(pHead)?.[1] ?? 'text/plain').toLowerCase();
-      const pEnc = (/^content-transfer-encoding:\s*(.+)$/im.exec(pHead)?.[1] ?? '').toLowerCase();
+  const bodySections: string[] = [];
+  parseMimeEntity(headerBlock, bodyBlock, bodySections, artifacts, 0);
 
-      if (pCt.includes('text/plain')) {
-        sections.push(decodePartBody(pBody, pEnc).trim());
-      } else if (pCt.includes('text/html')) {
-        const decodedHtml = decodePartBody(pBody, pEnc);
-        const htmlRes = inspectHtmlString(decodedHtml, 'EML text/html');
-        artifacts.push(...htmlRes.artifacts);
-        if (htmlRes.text) sections.push(htmlRes.text);
-      }
-    }
-  } else {
-    const decoded = decodePartBody(bodyBlock, transferEncoding);
-    if (contentType.toLowerCase().includes('text/html')) {
-      const htmlRes = inspectHtmlString(decoded, 'EML text/html');
-      artifacts.push(...htmlRes.artifacts);
-      if (htmlRes.text) sections.push(htmlRes.text);
-    } else {
-      sections.push(decoded.trim());
-    }
+  if (bodySections.length > 0) {
+    sections.push(...bodySections);
+  } else if (bodyBlock.trim().length > 0) {
+    // Fallback if non-standard EML structure
+    sections.push(bodyBlock.trim().slice(0, 50_000));
   }
 
   return { text: sections.filter(Boolean).join('\n\n'), artifacts };
