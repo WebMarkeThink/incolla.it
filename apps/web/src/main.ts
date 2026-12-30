@@ -2,6 +2,7 @@ import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type Ri
 import { initAccessibility } from './a11y.js';
 import { DOC_SNIPPETS, type DocSnippet } from './api-docs.js';
 import { parseLocalFile, type FileHiddenArtifact } from './file-parser.js';
+import { getGuideContent } from './guide.js';
 import { applyLanguage, detectInitialLang, getDict, isSupportedLang, type Lang } from './i18n.js';
 import { getLegalDoc, type LegalDocId } from './legal.js';
 import './styles.css';
@@ -49,6 +50,7 @@ const legalDialogTitleEl = document.getElementById('legal-dialog-title')!;
 const legalDialogUpdatedEl = document.getElementById('legal-dialog-updated')!;
 const legalDialogBodyEl = document.getElementById('legal-dialog-body')!;
 const closeLegalBtn = document.getElementById('close-legal-btn');
+const guideRootEl = document.getElementById('guide-root')!;
 
 function riskLabel(level: RiskLevel): string {
   const d = getDict(currentLang);
@@ -316,6 +318,140 @@ function openLegalDialog(id: LegalDocId): void {
   }
 }
 
+function renderGuide(): void {
+  const g = getGuideContent(currentLang);
+  guideRootEl.replaceChildren();
+  const frag = document.createDocumentFragment();
+
+  const head = document.createElement('div');
+  head.className = 'section-head';
+  const eyebrow = document.createElement('span');
+  eyebrow.className = 'eyebrow';
+  eyebrow.textContent = g.eyebrow;
+  const h2 = document.createElement('h2');
+  h2.textContent = g.title;
+  const lead = document.createElement('p');
+  lead.className = 'section-lead';
+  lead.textContent = g.lead;
+  head.append(eyebrow, h2, lead);
+  frag.append(head);
+
+  // 3 Steps
+  const stepsBlock = document.createElement('div');
+  stepsBlock.className = 'guide-block';
+  const stepsH3 = document.createElement('h3');
+  stepsH3.className = 'guide-subheading';
+  stepsH3.textContent = g.stepsTitle;
+  const stepsGrid = document.createElement('div');
+  stepsGrid.className = 'steps-grid';
+  for (const s of g.steps) {
+    const card = document.createElement('article');
+    card.className = 'step-card';
+    const num = document.createElement('span');
+    num.className = 'step-num';
+    num.textContent = s.num;
+    const st = document.createElement('h3');
+    st.textContent = s.title;
+    const sd = document.createElement('p');
+    sd.textContent = s.desc;
+    card.append(num, st, sd);
+    stepsGrid.append(card);
+  }
+  stepsBlock.append(stepsH3, stepsGrid);
+  frag.append(stepsBlock);
+
+  // Visual examples (Human eye vs AI)
+  const exBlock = document.createElement('div');
+  exBlock.className = 'guide-block';
+  const exH3 = document.createElement('h3');
+  exH3.className = 'guide-subheading';
+  exH3.textContent = g.examplesTitle;
+  const exGrid = document.createElement('div');
+  exGrid.className = 'examples-grid';
+  for (const ex of g.examples) {
+    const card = document.createElement('article');
+    card.className = 'example-card';
+
+    const badge = document.createElement('span');
+    badge.className = 'threat-code';
+    badge.textContent = ex.badge;
+
+    const title = document.createElement('h3');
+    title.textContent = ex.title;
+
+    const humanBox = document.createElement('div');
+    humanBox.className = 'compare-box compare-human';
+    const hLbl = document.createElement('span');
+    hLbl.className = 'compare-label';
+    hLbl.textContent = ex.youSeeLabel;
+    const hCode = document.createElement('span');
+    hCode.className = 'compare-code';
+    hCode.textContent = ex.youSee;
+    humanBox.append(hLbl, hCode);
+
+    const aiBox = document.createElement('div');
+    aiBox.className = 'compare-box compare-ai';
+    const aLbl = document.createElement('span');
+    aLbl.className = 'compare-label';
+    aLbl.textContent = ex.aiReadsLabel;
+    const aCode = document.createElement('span');
+    aCode.className = 'compare-code';
+    aCode.textContent = ex.aiReads;
+    aiBox.append(aLbl, aCode);
+
+    const why = document.createElement('p');
+    why.className = 'example-why';
+    why.textContent = ex.whyDangerous;
+
+    card.append(badge, title, humanBox, aiBox, why);
+
+    if (ex.sampleId && ex.tryButton) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = ex.tryButton;
+      const sampleId = ex.sampleId;
+      btn.addEventListener('click', () => {
+        const sample = DEMO_SAMPLES.find((s) => s.id === sampleId);
+        if (sample) {
+          inputEl.value = sample.text;
+          runInspection();
+          document.getElementById('inspector')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      card.append(btn);
+    }
+
+    exGrid.append(card);
+  }
+  exBlock.append(exH3, exGrid);
+  frag.append(exBlock);
+
+  // FAQ accordion (<details>/<summary>)
+  const faqBlock = document.createElement('div');
+  faqBlock.className = 'guide-block';
+  const faqH3 = document.createElement('h3');
+  faqH3.className = 'guide-subheading';
+  faqH3.textContent = g.faqTitle;
+  const faqList = document.createElement('div');
+  faqList.className = 'faq-list';
+  g.faqs.forEach((item, idx) => {
+    const details = document.createElement('details');
+    details.className = 'faq-item';
+    if (idx === 0) details.open = true;
+    const summary = document.createElement('summary');
+    summary.textContent = item.q;
+    const ans = document.createElement('p');
+    ans.textContent = item.a;
+    details.append(summary, ans);
+    faqList.append(details);
+  });
+  faqBlock.append(faqH3, faqList);
+  frag.append(faqBlock);
+
+  guideRootEl.append(frag);
+}
+
 // Language switcher
 document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -323,6 +459,7 @@ document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     if (isSupportedLang(next)) {
       currentLang = next;
       applyLanguage(currentLang, true);
+      renderGuide();
       if (currentFileArtifacts.length > 0) {
         renderFileArtifacts(currentFileArtifacts);
       }
@@ -496,6 +633,7 @@ copyDocBtn.addEventListener('click', async () => {
 applyLanguage(currentLang, false);
 initAccessibility(() => currentLang);
 renderDocSnippet('mcp-config');
+renderGuide();
 // Load default Unicode Smuggling demo on first load so the user immediately sees X-Ray + Decoded Payload in action
 const initialSample = DEMO_SAMPLES.find((s) => s.id === 'unicode_smuggling');
 if (initialSample) {

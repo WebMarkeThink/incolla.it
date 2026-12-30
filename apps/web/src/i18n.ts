@@ -8,6 +8,7 @@ export interface Dictionary {
   langAnnounce: string;
   skipToContent: string;
   navInspector: string;
+  navGuide: string;
   navApiMcp: string;
   navThreats: string;
   a11yButton: string;
@@ -117,6 +118,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: 'Lingua impostata su Italiano',
     skipToContent: 'Vai al contenuto principale',
     navInspector: 'Inspector',
+    navGuide: 'Guida & FAQ',
     navApiMcp: 'API & MCP',
     navThreats: 'Cosa rileva',
     a11yButton: 'Accessibilità',
@@ -227,6 +229,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: 'Language switched to English',
     skipToContent: 'Skip to main content',
     navInspector: 'Inspector',
+    navGuide: 'Guide & FAQ',
     navApiMcp: 'API & MCP',
     navThreats: 'What it detects',
     a11yButton: 'Accessibility',
@@ -337,6 +340,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: 'Langue définie sur le Français',
     skipToContent: 'Aller au contenu principal',
     navInspector: 'Inspecteur',
+    navGuide: 'Guide & FAQ',
     navApiMcp: 'API & MCP',
     navThreats: 'Détections',
     a11yButton: 'Accessibilité',
@@ -447,6 +451,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: 'Idioma cambiado a Español',
     skipToContent: 'Ir al contenido principal',
     navInspector: 'Inspector',
+    navGuide: 'Guía y FAQ',
     navApiMcp: 'API y MCP',
     navThreats: 'Qué detecta',
     a11yButton: 'Accesibilidad',
@@ -557,6 +562,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: 'Sprache auf Deutsch umgestellt',
     skipToContent: 'Zum Hauptinhalt springen',
     navInspector: 'Inspektor',
+    navGuide: 'Leitfaden & FAQ',
     navApiMcp: 'API & MCP',
     navThreats: 'Erkennung',
     a11yButton: 'Barrierefreiheit',
@@ -667,6 +673,7 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     langAnnounce: '语言已切换为简体中文',
     skipToContent: '跳转到主要内容',
     navInspector: '检测台',
+    navGuide: '指南与 FAQ',
     navApiMcp: 'API 与 MCP',
     navThreats: '检测能力',
     a11yButton: '无障碍设置',
