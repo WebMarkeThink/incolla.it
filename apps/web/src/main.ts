@@ -1,11 +1,12 @@
 import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type RiskLevel, type Severity } from '@incolla/core';
-import { parseLocalFile, type FileHiddenArtifact } from './file-parser.js';
+import { parseLocalFile, parsePastedStructuredContent, type FileHiddenArtifact } from './file-parser.js';
 import { getDict } from './i18n.js';
 import { initShell } from './shell.js';
 import './styles.css';
 import { buildXrayFragment } from './xray.js';
 
 let currentFileArtifacts: FileHiddenArtifact[] = [];
+let hasLoadedFile = false;
 
 const inputEl = document.getElementById('input-text') as HTMLTextAreaElement;
 const optNbspEl = document.getElementById('opt-nbsp') as HTMLInputElement;
@@ -203,6 +204,7 @@ async function handleSelectedFile(file: File): Promise<void> {
 
   try {
     const parsed = await parseLocalFile(file);
+    hasLoadedFile = true;
     inputEl.value = parsed.extractedText;
     const statusText = dict.fileLoaded
       .replace('{name}', parsed.fileName)
@@ -221,14 +223,34 @@ async function handleSelectedFile(file: File): Promise<void> {
 
 function runInspection(): void {
   const dict = getDict(shell.getLang());
-  const text = inputEl.value;
+  const rawText = inputEl.value;
 
-  const result = inspectText(text, {
-    maxLength: Math.max(262_144, text.length),
+  // Auto-detect pasted raw RFC 5322 email source (with headers/MIME) or raw HTML
+  let textToInspect = rawText;
+  if (!hasLoadedFile) {
+    const structured = parsePastedStructuredContent(rawText);
+    if (structured) {
+      textToInspect = structured.extractedText;
+      renderFileArtifacts(structured.hiddenArtifacts);
+      fileStatusEl.hidden = false;
+      fileStatusEl.classList.remove('is-error');
+      fileStatusEl.textContent =
+        structured.detectedKind === 'eml'
+          ? 'EML / MIME auto-decoded locally (0 bytes uploaded)'
+          : 'HTML auto-parsed locally (links & hidden blocks extracted)';
+    } else {
+      renderFileArtifacts([]);
+      fileStatusEl.hidden = true;
+      fileStatusEl.textContent = '';
+    }
+  }
+
+  const result = inspectText(textToInspect, {
+    maxLength: Math.max(262_144, textToInspect.length),
     reportNonStandardSpaces: optNbspEl.checked,
   });
 
-  const sanitized = sanitizeText(text, {
+  const sanitized = sanitizeText(textToInspect, {
     normalizeHomoglyphs: optHomoglyphsEl.checked,
   });
 
@@ -239,7 +261,7 @@ function runInspection(): void {
   riskBadgeEl.className = `severity-badge sev-${result.riskLevel}`;
   verdictBarEl.className = `verdict-bar verdict-${result.riskLevel}`;
 
-  if (text.length === 0) {
+  if (rawText.length === 0) {
     verdictHeadlineEl.textContent = dict.verdictEmpty;
   } else if (result.clean) {
     verdictHeadlineEl.textContent = dict.verdictClean;
@@ -255,12 +277,12 @@ function runInspection(): void {
   statDecodedEl.textContent = String(result.stats.decodedPayloadCount);
 
   findingsCountPillEl.textContent = String(result.findings.length);
-  sanitizeCopyBtn.disabled = text.length === 0;
+  sanitizeCopyBtn.disabled = rawText.length === 0;
   applySanitizedBtn.disabled = !sanitized.changed;
 
   renderDecoded(result);
 
-  xrayOutputEl.replaceChildren(buildXrayFragment(text, result.findings, dict.xrayEmpty));
+  xrayOutputEl.replaceChildren(buildXrayFragment(textToInspect, result.findings, dict.xrayEmpty));
   renderFindings(result);
 
   sanitizedOutputEl.textContent = sanitized.sanitized;
@@ -314,6 +336,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
     const id = btn.dataset.sample;
     const sample = DEMO_SAMPLES.find((s) => s.id === id);
     if (sample) {
+      hasLoadedFile = false;
       inputEl.value = sample.text;
       runInspection();
       inputEl.focus();
@@ -325,6 +348,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
 document.getElementById('paste-btn')?.addEventListener('click', async () => {
   try {
     const text = await navigator.clipboard.readText();
+    hasLoadedFile = false;
     inputEl.value = text;
     runInspection();
   } catch {
@@ -333,6 +357,7 @@ document.getElementById('paste-btn')?.addEventListener('click', async () => {
 });
 
 document.getElementById('clear-btn')?.addEventListener('click', () => {
+  hasLoadedFile = false;
   inputEl.value = '';
   fileStatusEl.hidden = true;
   fileStatusEl.textContent = '';
@@ -365,7 +390,10 @@ applySanitizedBtn.addEventListener('click', () => {
   runInspection();
 });
 
-inputEl.addEventListener('input', runInspection);
+inputEl.addEventListener('input', () => {
+  hasLoadedFile = false;
+  runInspection();
+});
 optNbspEl.addEventListener('change', runInspection);
 optHomoglyphsEl.addEventListener('change', runInspection);
 

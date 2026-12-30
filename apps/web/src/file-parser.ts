@@ -268,6 +268,46 @@ function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] 
   return { text: sections.filter(Boolean).join('\n\n'), artifacts };
 }
 
+export interface PastedStructuredResult {
+  detectedKind: 'eml' | 'html';
+  extractedText: string;
+  hiddenArtifacts: FileHiddenArtifact[];
+}
+
+const RAW_EMAIL_HEADER_REGEX = /^(?:from|to|subject|date|return-path|reply-to|delivered-to|received|mime-version|content-type|message-id):[ \t]+.+/gim;
+
+/**
+ * Automatically detects raw RFC 5322 email source (with headers/MIME) or raw HTML pasted into the textarea.
+ */
+export function parsePastedStructuredContent(raw: string): PastedStructuredResult | null {
+  const headSample = raw.slice(0, 16_000);
+  const headerMatches = headSample.match(RAW_EMAIL_HEADER_REGEX);
+  const hasBlankLineSplit = /\r?\n\r?\n/.test(raw);
+  const hasFromOrMime = /^(?:from|return-path|delivered-to|received|mime-version|content-type):/im.test(headSample);
+
+  if (headerMatches && headerMatches.length >= 2 && hasFromOrMime && hasBlankLineSplit) {
+    const parsed = parseEml(raw);
+    return {
+      detectedKind: 'eml',
+      extractedText: parsed.text,
+      hiddenArtifacts: parsed.artifacts,
+    };
+  }
+
+  if (/<(?:!doctype\s+html|html\b|body\b|a\s+[^>]*href=|form\s+[^>]*action=|div\s+[^>]*style=|span\s+[^>]*style=|!--)/i.test(raw)) {
+    const parsed = inspectHtmlString(raw, 'Pasted HTML');
+    if (parsed.artifacts.length > 0 || parsed.text.includes('[HTML Links]')) {
+      return {
+        detectedKind: 'html',
+        extractedText: parsed.text,
+        hiddenArtifacts: parsed.artifacts,
+      };
+    }
+  }
+
+  return null;
+}
+
 function parseDocx(buffer: Uint8Array): { text: string; artifacts: FileHiddenArtifact[] } {
   const files = unzipSync(buffer);
   const artifacts: FileHiddenArtifact[] = [];
