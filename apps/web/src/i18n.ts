@@ -89,6 +89,12 @@ export interface Dictionary {
   ttsStopped: string;
   charsWord: string;
   linesWord: string;
+  sevInfo: string;
+  ariaMainNav: string;
+  ariaLangGroup: string;
+  ariaWorkbench: string;
+  ariaResultsTabs: string;
+  ariaDocsTabs: string;
 }
 
 const DICTIONARIES: Record<Lang, Dictionary> = {
@@ -188,6 +194,12 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     ttsStopped: 'Lettura fermata.',
     charsWord: 'caratteri',
     linesWord: 'righe',
+    sevInfo: 'INFO',
+    ariaMainNav: 'Navigazione principale',
+    ariaLangGroup: 'Selezione lingua',
+    ariaWorkbench: 'Workbench di ispezione',
+    ariaResultsTabs: 'Viste risultati',
+    ariaDocsTabs: 'Esempi di integrazione',
   },
   en: {
     metaTitle: 'incolla.it — Inspect hidden text, Unicode smuggling & AI prompt injection',
@@ -285,6 +297,12 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     ttsStopped: 'Reading stopped.',
     charsWord: 'chars',
     linesWord: 'lines',
+    sevInfo: 'INFO',
+    ariaMainNav: 'Main navigation',
+    ariaLangGroup: 'Language selection',
+    ariaWorkbench: 'Inspection workbench',
+    ariaResultsTabs: 'Result views',
+    ariaDocsTabs: 'Integration examples',
   },
   es: {
     metaTitle: 'incolla.it — Verifica texto oculto, Unicode smuggling y prompt injection',
@@ -382,6 +400,12 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     ttsStopped: 'Lectura detenida.',
     charsWord: 'caracteres',
     linesWord: 'líneas',
+    sevInfo: 'INFO',
+    ariaMainNav: 'Navegación principal',
+    ariaLangGroup: 'Selección de idioma',
+    ariaWorkbench: 'Panel de inspección',
+    ariaResultsTabs: 'Vistas de resultados',
+    ariaDocsTabs: 'Ejemplos de integración',
   },
   'zh-CN': {
     metaTitle: 'incolla.it — 检测隐藏文本、Unicode 走私与 AI 提示词注入',
@@ -473,6 +497,12 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     ttsStopped: '已停止朗读。',
     charsWord: '字符',
     linesWord: '行',
+    sevInfo: '提示',
+    ariaMainNav: '主导航',
+    ariaLangGroup: '语言选择',
+    ariaWorkbench: '文本检测工作台',
+    ariaResultsTabs: '结果视图',
+    ariaDocsTabs: '集成示例',
   },
 };
 
@@ -536,6 +566,13 @@ export function applyLanguage(lang: Lang, announce = false): Dictionary {
     const key = el.getAttribute('data-i18n-placeholder') as keyof Dictionary | null;
     if (key && key in dict) {
       el.setAttribute('placeholder', dict[key]);
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-aria') as keyof Dictionary | null;
+    if (key && key in dict) {
+      el.setAttribute('aria-label', dict[key]);
     }
   });
 

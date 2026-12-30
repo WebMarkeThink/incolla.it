@@ -1,4 +1,4 @@
-import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type RiskLevel } from '@incolla/core';
+import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type RiskLevel, type Severity } from '@incolla/core';
 import { initAccessibility } from './a11y.js';
 import { DOC_SNIPPETS, type DocSnippet } from './api-docs.js';
 import { applyLanguage, detectInitialLang, getDict, isSupportedLang, type Lang } from './i18n.js';
@@ -50,6 +50,22 @@ function riskLabel(level: RiskLevel): string {
   }
 }
 
+function severityLabel(sev: Severity): string {
+  const d = getDict(currentLang);
+  switch (sev) {
+    case 'info':
+      return d.sevInfo;
+    case 'low':
+      return d.riskLow;
+    case 'medium':
+      return d.riskMedium;
+    case 'high':
+      return d.riskHigh;
+    case 'critical':
+      return d.riskCritical;
+  }
+}
+
 function renderFindings(result: InspectionResult): void {
   const dict = getDict(currentLang);
   findingsOutputEl.replaceChildren();
@@ -72,7 +88,7 @@ function renderFindings(result: InspectionResult): void {
 
     const badge = document.createElement('span');
     badge.className = `severity-badge sev-${f.severity}`;
-    badge.textContent = f.severity.toUpperCase();
+    badge.textContent = severityLabel(f.severity);
 
     const title = document.createElement('strong');
     title.textContent = f.title;
