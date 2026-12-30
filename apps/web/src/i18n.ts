@@ -82,6 +82,8 @@ export interface Dictionary {
   linkPrivacy: string;
   linkCookie: string;
   linkLegal: string;
+  disclaimerLabel: string;
+  workbenchDisclaimer: string;
   a11yTitle: string;
   a11yClose: string;
   a11yFontSize: string;
@@ -191,6 +193,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: 'Privacy Policy',
     linkCookie: 'Cookie Policy (Zero Cookie)',
     linkLegal: 'Note Legali',
+    disclaimerLabel: 'Avvertenza:',
+    workbenchDisclaimer:
+      'incolla.it è uno strumento diagnostico deterministico fornito "così com\'è" a supporto della verifica: l\'assenza di segnalazioni non garantisce l\'assoluta innocuità di un testo o file.',
     a11yTitle: 'Impostazioni di Accessibilità',
     a11yClose: 'Chiudi',
     a11yFontSize: 'Dimensione del testo',
@@ -298,6 +303,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: 'Privacy Policy',
     linkCookie: 'Cookie Policy (Zero Cookie)',
     linkLegal: 'Legal Notice',
+    disclaimerLabel: 'Disclaimer:',
+    workbenchDisclaimer:
+      'incolla.it is a deterministic diagnostic tool provided "as is" to assist security checks: the absence of alerts does not guarantee that a text or file is completely safe.',
     a11yTitle: 'Accessibility Settings',
     a11yClose: 'Close',
     a11yFontSize: 'Text size',
@@ -405,6 +413,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: 'Confidentialité',
     linkCookie: 'Politique Cookies (Zéro Cookie)',
     linkLegal: 'Mentions Légales',
+    disclaimerLabel: 'Avertissement :',
+    workbenchDisclaimer:
+      'incolla.it est un outil de diagnostic déterministe fourni « en l’état » : l’absence d’alerte ne garantit pas l’innocuité absolue d’un texte ou d’un fichier.',
     a11yTitle: 'Paramètres d\'Accessibilité',
     a11yClose: 'Fermer',
     a11yFontSize: 'Taille du texte',
@@ -512,6 +523,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: 'Privacidad',
     linkCookie: 'Política de Cookies (Cero Cookies)',
     linkLegal: 'Aviso Legal',
+    disclaimerLabel: 'Aviso:',
+    workbenchDisclaimer:
+      'incolla.it es una herramienta de diagnóstico determinista proporcionada "tal cual": la ausencia de alertas no garantiza la inocuidad absoluta de un texto o archivo.',
     a11yTitle: 'Ajustes de Accesibilidad',
     a11yClose: 'Cerrar',
     a11yFontSize: 'Tamaño del texto',
@@ -619,6 +633,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: 'Datenschutz',
     linkCookie: 'Cookie-Richtlinie (Zero Cookie)',
     linkLegal: 'Impressum',
+    disclaimerLabel: 'Hinweis:',
+    workbenchDisclaimer:
+      'incolla.it ist ein deterministisches Diagnosewerkzeug, das ohne Gewähr bereitgestellt wird: Das Fehlen von Warnungen garantiert nicht die absolute Unbedenklichkeit eines Textes oder einer Datei.',
     a11yTitle: 'Barrierefreiheits-Einstellungen',
     a11yClose: 'Schließen',
     a11yFontSize: 'Textgröße',
@@ -726,6 +743,9 @@ const DICTIONARIES: Record<Lang, Dictionary> = {
     linkPrivacy: '隐私政策',
     linkCookie: 'Cookie 政策（零 Cookie）',
     linkLegal: '法律声明',
+    disclaimerLabel: '免责提示：',
+    workbenchDisclaimer:
+      'incolla.it 是一款按“现状”提供的确定性安全检测工具：未检出告警并不保证文本或文件绝对安全。',
     a11yTitle: '无障碍设置',
     a11yClose: '关闭',
     a11yFontSize: '文字大小',

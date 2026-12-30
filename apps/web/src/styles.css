@@ -883,6 +883,31 @@ textarea#input-text:focus {
   border: 1px solid var(--border);
 }
 
+.workbench-disclaimer {
+  padding: 12px 18px;
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.workbench-disclaimer p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.workbench-disclaimer strong {
+  color: var(--ink);
+}
+
+.workbench-disclaimer .link-btn {
+  font-size: 0.8rem;
+}
+
 /* API & MCP Section */
 .section-band {
   padding: 64px 0;
