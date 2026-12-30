@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self';"
+    />
+    <title>incolla.it — Verifica testo nascosto, Unicode smuggling e prompt injection</title>
+    <meta
+      name="description"
+      content="Ispeziona in locale qualsiasi testo incollato per scoprire caratteri invisibili, Unicode Tags, Trojan Source Bidi, omoglifi e comandi nascosti per agenti AI. Disponibile anche via REST API e MCP."
+    />
+    <meta name="theme-color" content="#F7F6F2" />
+    <link rel="stylesheet" href="/assets/fonts.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content" data-i18n="skipToContent">Vai al contenuto principale</a>
+    <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="reading-guide" class="reading-guide" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#inspector" aria-label="incolla.it">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">incolla<span class="brand-tld">.it</span></span>
+        </a>
+
+        <nav class="main-nav" aria-label="Navigazione principale">
+          <a href="#inspector" data-i18n="navInspector">Inspector</a>
+          <a href="#api-mcp" data-i18n="navApiMcp">API &amp; MCP</a>
+          <a href="#threats" data-i18n="navThreats">Cosa rileva</a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="lang-switcher" role="group" aria-label="Lingua">
+            <button type="button" class="lang-btn" data-lang="it" aria-pressed="true">IT</button>
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+            <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+            <button type="button" class="lang-btn" data-lang="zh-CN" aria-pressed="false">中文</button>
+          </div>
+          <button
+            type="button"
+            id="open-a11y-btn"
+            class="a11y-trigger"
+            aria-haspopup="dialog"
+            aria-controls="a11y-dialog"
+            data-i18n="a11yButton"
+          >
+            Accessibilità
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section id="inspector" class="hero-section">
+        <div class="wrap">
+          <div class="hero-head">
+            <div class="privacy-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="privacyBadge">Analisi 100% locale nel browser · Zero cookie · Zero retention</span>
+            </div>
+            <h1 data-i18n="heroTitle">Scopri cosa si nasconde nel testo prima di incollarlo.</h1>
+            <p class="hero-lead" data-i18n="heroLead">
+              Verifica istantaneamente caratteri invisibili, Unicode Tag smuggling, override Bidi (Trojan Source),
+              omoglifi e comandi nascosti per agenti AI. Usa il portale web o integra il motore via REST API e MCP.
+            </p>
+          </div>
+
+          <div class="workbench" aria-label="Workbench di ispezione">
+            <div class="toolbar">
+              <div class="sample-group">
+                <span class="toolbar-label" data-i18n="samplesLabel">Esempi rapidi:</span>
+                <button type="button" class="chip-btn" data-sample="unicode_smuggling" data-i18n="sampleUnicode">
+                  Unicode Smuggling
+                </button>
+                <button type="button" class="chip-btn" data-sample="trojan_bidi" data-i18n="sampleBidi">
+                  Trojan Source (Bidi)
+                </button>
+                <button type="button" class="chip-btn" data-sample="prompt_injection" data-i18n="sampleInjection">
+                  Prompt Injection
+                </button>
+                <button type="button" class="chip-btn" data-sample="homoglyph_spoof" data-i18n="sampleHomoglyph">
+                  Omoglifi
+                </button>
+                <button type="button" class="chip-btn" data-sample="clean_text" data-i18n="sampleClean">
+                  Testo pulito
+                </button>
+              </div>
+              <div class="action-group">
+                <button type="button" id="paste-btn" class="btn-secondary" data-i18n="btnPaste">
+                  Incolla appunti
+                </button>
+                <button type="button" id="clear-btn" class="btn-ghost" data-i18n="btnClear">
+                  Pulisci
+                </button>
+              </div>
+            </div>
+
+            <div class="input-panel">
+              <label for="input-text" class="sr-only" data-i18n="inputLabel">Testo da ispezionare</label>
+              <textarea
+                id="input-text"
+                rows="7"
+                spellcheck="false"
+                autocomplete="off"
+                data-i18n-placeholder="inputPlaceholder"
+                placeholder="Incolla qui un testo, un prompt, un'email, un blocco di codice o un messaggio ricevuto..."
+              ></textarea>
+              <div class="input-meta">
+                <span id="meta-counts">0 caratteri · 0 righe</span>
+                <label class="inline-check">
+                  <input type="checkbox" id="opt-nbsp" checked />
+                  <span data-i18n="optNbsp">Segnala spazi non standard (NBSP)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="verdict-bar" class="verdict-bar verdict-clean" role="status" aria-live="polite">
+              <div class="verdict-main">
+                <div class="score-ring">
+                  <span id="risk-score">0</span>
+                  <small>/100</small>
+                </div>
+                <div>
+                  <div class="verdict-title-row">
+                    <span id="risk-badge" class="severity-badge sev-clean" data-i18n="riskClean">PULITO</span>
+                    <strong id="verdict-headline" data-i18n="verdictEmpty">
+                      Incolla un testo per iniziare la verifica istantanea.
+                    </strong>
+                  </div>
+                  <div class="verdict-metrics">
+                    <span><strong id="stat-hidden">0</strong> <span data-i18n="statHidden">nascosti</span></span>
+                    <span><strong id="stat-bidi">0</strong> <span data-i18n="statBidi">bidi</span></span>
+                    <span><strong id="stat-homoglyph">0</strong> <span data-i18n="statHomoglyph">omoglifi</span></span>
+                    <span><strong id="stat-injection">0</strong> <span data-i18n="statInjection">injection</span></span>
+                    <span><strong id="stat-decoded">0</strong> <span data-i18n="statDecoded">decodificati</span></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="verdict-actions">
+                <label class="inline-check">
+                  <input type="checkbox" id="opt-norm-homoglyphs" />
+                  <span data-i18n="optHomoglyphs">Normalizza omoglifi</span>
+                </label>
+                <button type="button" id="sanitize-copy-btn" class="btn-primary" disabled data-i18n="btnSanitizeCopy">
+                  Sanifica e copia
+                </button>
+              </div>
+            </div>
+
+            <div id="decoded-box" class="decoded-box" hidden>
+              <div class="decoded-head">
+                <strong data-i18n="decodedTitle">Payload nascosto decodificato</strong>
+                <span class="decoded-sub" data-i18n="decodedSub">
+                  Contenuto invisibile estratto da Unicode Tags, Variation Selectors o Base64
+                </span>
+              </div>
+              <div id="decoded-list" class="decoded-list"></div>
+            </div>
+
+            <div class="results-tabs" role="tablist" aria-label="Viste risultati">
+              <button
+                type="button"
+                class="tab-btn active"
+                role="tab"
+                id="tab-xray"
+                aria-selected="true"
+                aria-controls="panel-xray"
+                data-tab="xray"
+                data-i18n="tabXray"
+              >
+                Vista X-Ray
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-findings"
+                aria-selected="false"
+                aria-controls="panel-findings"
+                data-tab="findings"
+              >
+                <span data-i18n="tabFindings">Dettaglio rilievi</span>
+                <span id="findings-count-pill" class="count-pill">0</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-sanitized"
+                aria-selected="false"
+                aria-controls="panel-sanitized"
+                data-tab="sanitized"
+                data-i18n="tabSanitized"
+              >
+                Testo sanificato
+              </button>
+            </div>
+
+            <div id="panel-xray" class="tab-panel" role="tabpanel" aria-labelledby="tab-xray">
+              <div id="xray-output" class="xray-canvas"></div>
+            </div>
+
+            <div id="panel-findings" class="tab-panel" role="tabpanel" aria-labelledby="tab-findings" hidden>
+              <div id="findings-output" class="findings-list"></div>
+            </div>
+
+            <div id="panel-sanitized" class="tab-panel" role="tabpanel" aria-labelledby="tab-sanitized" hidden>
+              <div class="sanitized-bar">
+                <span id="sanitized-summary"></span>
+                <button type="button" id="apply-sanitized-btn" class="btn-secondary" data-i18n="btnApplySanitized">
+                  Sostituisci nell'editor
+                </button>
+              </div>
+              <pre id="sanitized-output" class="code-output"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="api-mcp" class="section-band">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow" data-i18n="apiEyebrow">Per sviluppatori e agenti AI</span>
+            <h2 data-i18n="apiTitle">Integra incolla.it via REST API e MCP Server</h2>
+            <p class="section-lead" data-i18n="apiLead">
+              Lo stesso motore deterministico è esposto su Cloudflare Edge in modalità stateless e zero-retention.
+              Collega il server MCP remoto al tuo agente AI oppure chiama gli endpoint REST dalla tua app.
+            </p>
+          </div>
+
+          <div class="docs-card">
+            <div class="docs-tabs" role="tablist" aria-label="Esempi di integrazione">
+              <button type="button" class="docs-tab active" role="tab" aria-selected="true" data-doc="mcp-config">
+                MCP Client Config
+              </button>
+              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="rest-inspect">
+                REST /api/v1/inspect
+              </button>
+              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="rest-sanitize">
+                REST /api/v1/sanitize
+              </button>
+              <button type="button" class="docs-tab" role="tab" aria-selected="false" data-doc="mcp-rpc">
+                MCP JSON-RPC
+              </button>
+            </div>
+            <div class="docs-body">
+              <div class="docs-bar">
+                <span id="docs-endpoint" class="mono-tag">POST https://incolla.it/mcp</span>
+                <button type="button" id="copy-doc-btn" class="btn-secondary" data-i18n="btnCopySnippet">
+                  Copia snippet
+                </button>
+              </div>
+              <pre id="docs-code" class="code-block"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="threats" class="section-plain">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow" data-i18n="threatsEyebrow">Motore deterministico @incolla/core</span>
+            <h2 data-i18n="threatsTitle">Sei vettori di attacco ispezionati al singolo codepoint</h2>
+          </div>
+
+          <div class="threats-grid">
+            <article class="threat-card">
+              <span class="threat-code">U+E0000–U+E007F</span>
+              <h3 data-i18n="t1Title">Unicode Tag Smuggling</h3>
+              <p data-i18n="t1Desc">
+                Decodifica caratteri Unicode Tag invisibili usati per nascondere istruzioni ASCII dentro testi apparentemente innocui.
+              </p>
+            </article>
+            <article class="threat-card">
+              <span class="threat-code">CVE-2021-42574</span>
+              <h3 data-i18n="t2Title">Trojan Source (Bidi)</h3>
+              <p data-i18n="t2Desc">
+                Individua controlli bidirezionali (RLO, LRO, LRI, RLI, PDF) che invertono l'ordine visivo di codice e comandi.
+              </p>
+            </article>
+            <article class="threat-card">
+              <span class="threat-code">U+200B · U+FEFF</span>
+              <h3 data-i18n="t3Title">Zero-Width &amp; Variation Selectors</h3>
+              <p data-i18n="t3Desc">
+                Rileva spazi a larghezza zero, watermark invisibili e sequenze anomale di Variation Selectors usate per steganografia.
+              </p>
+            </article>
+            <article class="threat-card">
+              <span class="threat-code">PROMPT · AGENT</span>
+              <h3 data-i18n="t4Title">Prompt Injection &amp; Delimitatori</h3>
+              <p data-i18n="t4Desc">
+                Segnala override di istruzioni, role hijacking, falsi token di sistema, comandi tool e link Markdown di esfiltrazione.
+              </p>
+            </article>
+            <article class="threat-card">
+              <span class="threat-code">MIXED-SCRIPT</span>
+              <h3 data-i18n="t5Title">Omoglifi &amp; Confusables</h3>
+              <p data-i18n="t5Desc">
+                Scopre caratteri Cirillici o Greci mescolati al Latino per falsificare domini, email, identificativi o aggirare filtri.
+              </p>
+            </article>
+            <article class="threat-card">
+              <span class="threat-code">ESC [ · C0/C1</span>
+              <h3 data-i18n="t6Title">Sequenze ANSI &amp; Controlli</h3>
+              <p data-i18n="t6Desc">
+                Intercetta escape ANSI da terminale, byte NUL e backspace capaci di occultare output o alterare i log di agenti CLI.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-left">
+          <strong>incolla.it</strong>
+          <span class="sep" aria-hidden="true">·</span>
+          <span data-i18n="footerPrivacy">Zero cookie, nessun tracciamento, nessun testo salvato.</span>
+        </div>
+        <div class="footer-right">
+          <span data-i18n="footerCreditPrefix">Realizzato da</span>
+          <a href="https://www.webmarkethink.it" target="_blank" rel="noopener noreferrer">WebMarkeThink.it</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Pannello Accessibilità WCAG 2.2 AA (<dialog> nativo) -->
+    <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
+      <div class="a11y-head">
+        <h2 id="a11y-dialog-title" data-i18n="a11yTitle">Impostazioni di Accessibilità</h2>
+        <button type="button" id="close-a11y-btn" class="btn-ghost" data-i18n="a11yClose">Chiudi</button>
+      </div>
+
+      <div class="a11y-body">
+        <div class="a11y-group">
+          <span class="a11y-label" data-i18n="a11yFontSize">Dimensione del testo</span>
+          <div class="font-scale-group" role="group" aria-label="Dimensione testo">
+            <button type="button" class="scale-btn" data-scale="100" aria-pressed="true">100%</button>
+            <button type="button" class="scale-btn" data-scale="112" aria-pressed="false">112%</button>
+            <button type="button" class="scale-btn" data-scale="125" aria-pressed="false">125%</button>
+            <button type="button" class="scale-btn" data-scale="138" aria-pressed="false">138%</button>
+          </div>
+        </div>
+
+        <div class="a11y-group a11y-switches">
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="highContrast">
+            <span data-i18n="a11yContrast">Più contrasto</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="reduceMotion">
+            <span data-i18n="a11yMotion">Ferma le animazioni</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="textSpacing">
+            <span data-i18n="a11ySpacing">Più spazio nel testo (WCAG 1.4.12)</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="simpleFont">
+            <span data-i18n="a11ySimpleFont">Carattere semplice</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="underlineLinks">
+            <span data-i18n="a11yLinks">Sottolinea i collegamenti</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="switch-row" role="switch" aria-checked="false" data-a11y-toggle="readingGuide">
+            <span data-i18n="a11yGuide">Guida di lettura</span>
+            <span class="switch-track" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="a11y-group">
+          <span class="a11y-label" data-i18n="a11ySpeech">Lettura vocale locale (Web Speech API)</span>
+          <div class="speech-controls">
+            <button type="button" id="tts-play-btn" class="btn-secondary" data-i18n="a11ySpeak">Leggi pagina</button>
+            <button type="button" id="tts-stop-btn" class="btn-ghost" data-i18n="a11yStop">Ferma</button>
+            <div class="speed-group" role="group" aria-label="Velocità lettura">
+              <button type="button" class="speed-btn" data-rate="0.8" aria-pressed="false">0.8x</button>
+              <button type="button" class="speed-btn" data-rate="1" aria-pressed="true">1x</button>
+              <button type="button" class="speed-btn" data-rate="1.25" aria-pressed="false">1.25x</button>
+            </div>
+          </div>
+          <p id="tts-status" class="a11y-hint"></p>
+        </div>
+
+        <div class="a11y-footer">
+          <button type="button" id="a11y-reset-btn" class="btn-ghost" data-i18n="a11yReset">
+            Ripristina impostazioni predefinite
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "incolla-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "incolla.it — Hidden text, Unicode smuggling & AI prompt injection inspector (Web, REST API & MCP)",
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "build:core": "pnpm --filter @incolla/core build",
+    "build:web": "pnpm --filter @incolla/web build",
+    "build:worker": "pnpm --filter @incolla/worker build",
+    "build": "pnpm build:core && pnpm build:web && pnpm build:worker",
+    "test": "pnpm --filter @incolla/core test && pnpm --filter @incolla/worker test",
+    "typecheck": "pnpm -r typecheck",
+    "dev:web": "pnpm --filter @incolla/web dev",
+    "dev:worker": "pnpm --filter @incolla/worker dev"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
