@@ -884,16 +884,25 @@ textarea#input-text:focus {
 }
 
 .workbench-disclaimer {
-  padding: 12px 18px;
-  background: var(--surface-subtle);
-  border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #fffbeb;
+  border-top: 2px solid #f59e0b;
+  border-left: 4px solid #d97706;
+  font-size: 0.9rem;
+  color: var(--ink);
+  line-height: 1.55;
 }
 
-.workbench-disclaimer p {
-  margin: 0;
+.disclaimer-icon {
+  flex-shrink: 0;
+  color: #b45309;
+  margin-top: 2px;
+}
+
+.disclaimer-content {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -901,11 +910,24 @@ textarea#input-text:focus {
 }
 
 .workbench-disclaimer strong {
-  color: var(--ink);
+  color: #92400e;
+  font-weight: 700;
 }
 
-.workbench-disclaimer .link-btn {
-  font-size: 0.8rem;
+.disclaimer-link {
+  border: 1px solid #d97706;
+  background: #ffffff;
+  color: #92400e;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.disclaimer-link:hover {
+  background: #fef3c7;
 }
 
 /* API & MCP Section */

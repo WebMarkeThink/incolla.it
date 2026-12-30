@@ -256,14 +256,26 @@
             </div>
 
             <div class="workbench-disclaimer" role="note">
-              <p>
+              <svg class="disclaimer-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3L2.5 20h19L12 3z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <circle cx="12" cy="17" r="1.1" fill="currentColor" />
+              </svg>
+              <div class="disclaimer-content">
                 <strong data-i18n="disclaimerLabel">Avvertenza:</strong>
                 <span data-i18n="workbenchDisclaimer">
                   incolla.it è uno strumento diagnostico deterministico fornito "così com'è" a supporto della verifica:
                   l'assenza di segnalazioni non garantisce l'assoluta innocuità di un testo o file.
                 </span>
-                <button type="button" class="link-btn" data-legal="legal" data-i18n="linkLegal">Note Legali</button>
-              </p>
+                <button type="button" class="disclaimer-link" data-legal="legal" data-i18n="linkLegal">
+                  Note Legali
+                </button>
+              </div>
             </div>
           </div>
         </div>
