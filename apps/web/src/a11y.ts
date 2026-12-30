@@ -88,8 +88,12 @@ function speechLocale(lang: Lang): string {
       return 'it-IT';
     case 'en':
       return 'en-US';
+    case 'fr':
+      return 'fr-FR';
     case 'es':
       return 'es-ES';
+    case 'de':
+      return 'de-DE';
     case 'zh-CN':
       return 'zh-CN';
   }

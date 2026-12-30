@@ -89,7 +89,7 @@ export function securityHeaders(isApi: boolean): Record<string, string> {
     base['Cache-Control'] = 'no-store';
   } else {
     base['Content-Security-Policy'] =
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';";
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';";
   }
   return base;
 }

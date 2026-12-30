@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@incolla/core": "workspace:*"
+    "@incolla/core": "workspace:*",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.5",

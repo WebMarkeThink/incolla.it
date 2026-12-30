@@ -1,12 +1,16 @@
 import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type RiskLevel, type Severity } from '@incolla/core';
 import { initAccessibility } from './a11y.js';
 import { DOC_SNIPPETS, type DocSnippet } from './api-docs.js';
+import { parseLocalFile, type FileHiddenArtifact } from './file-parser.js';
 import { applyLanguage, detectInitialLang, getDict, isSupportedLang, type Lang } from './i18n.js';
+import { getLegalDoc, type LegalDocId } from './legal.js';
 import './styles.css';
 import { buildXrayFragment } from './xray.js';
 
 let currentLang: Lang = detectInitialLang();
 let currentDocId: DocSnippet['id'] = 'mcp-config';
+let activeLegalDoc: LegalDocId | null = null;
+let currentFileArtifacts: FileHiddenArtifact[] = [];
 
 const inputEl = document.getElementById('input-text') as HTMLTextAreaElement;
 const optNbspEl = document.getElementById('opt-nbsp') as HTMLInputElement;
@@ -33,6 +37,18 @@ const applySanitizedBtn = document.getElementById('apply-sanitized-btn') as HTML
 const docsEndpointEl = document.getElementById('docs-endpoint')!;
 const docsCodeEl = document.getElementById('docs-code')!;
 const copyDocBtn = document.getElementById('copy-doc-btn') as HTMLButtonElement;
+const fileInputEl = document.getElementById('file-input') as HTMLInputElement;
+const uploadFileBtn = document.getElementById('upload-file-btn') as HTMLButtonElement;
+const fileDropzoneEl = document.getElementById('file-dropzone')!;
+const fileStatusEl = document.getElementById('file-status')!;
+const fileArtifactsBoxEl = document.getElementById('file-artifacts-box')!;
+const fileArtifactsTitleEl = document.getElementById('file-artifacts-title')!;
+const fileArtifactsListEl = document.getElementById('file-artifacts-list')!;
+const legalDialogEl = document.getElementById('legal-dialog') as HTMLDialogElement | null;
+const legalDialogTitleEl = document.getElementById('legal-dialog-title')!;
+const legalDialogUpdatedEl = document.getElementById('legal-dialog-updated')!;
+const legalDialogBodyEl = document.getElementById('legal-dialog-body')!;
+const closeLegalBtn = document.getElementById('close-legal-btn');
 
 function riskLabel(level: RiskLevel): string {
   const d = getDict(currentLang);
@@ -210,6 +226,96 @@ function renderDocSnippet(id: DocSnippet['id']): void {
   });
 }
 
+function renderFileArtifacts(artifacts: readonly FileHiddenArtifact[]): void {
+  currentFileArtifacts = [...artifacts];
+  fileArtifactsListEl.replaceChildren();
+  if (artifacts.length === 0) {
+    fileArtifactsBoxEl.hidden = true;
+    return;
+  }
+  const dict = getDict(currentLang);
+  fileArtifactsBoxEl.hidden = false;
+  fileArtifactsTitleEl.textContent = dict.fileHiddenTitle.replace('{n}', String(artifacts.length));
+
+  const frag = document.createDocumentFragment();
+  for (const art of artifacts) {
+    const item = document.createElement('div');
+    item.className = 'decoded-item';
+
+    const meta = document.createElement('div');
+    meta.className = 'decoded-meta';
+    meta.textContent = `${art.source} · ${art.label}`;
+
+    const pre = document.createElement('pre');
+    pre.className = 'decoded-text';
+    pre.textContent = art.content;
+
+    item.append(meta, pre);
+    frag.append(item);
+  }
+  fileArtifactsListEl.append(frag);
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function handleSelectedFile(file: File): Promise<void> {
+  const dict = getDict(currentLang);
+  fileStatusEl.hidden = false;
+  fileStatusEl.classList.remove('is-error');
+  fileStatusEl.textContent = dict.fileParsing;
+
+  try {
+    const parsed = await parseLocalFile(file);
+    inputEl.value = parsed.extractedText;
+    const statusText = dict.fileLoaded
+      .replace('{name}', parsed.fileName)
+      .replace('{format}', parsed.format)
+      .replace('{size}', formatBytes(parsed.fileSize));
+    fileStatusEl.textContent = parsed.note ? `${statusText} — ${parsed.note}` : statusText;
+    renderFileArtifacts(parsed.hiddenArtifacts);
+    runInspection();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    fileStatusEl.classList.add('is-error');
+    fileStatusEl.textContent = dict.fileError.replace('{err}', msg);
+    renderFileArtifacts([]);
+  }
+}
+
+function openLegalDialog(id: LegalDocId): void {
+  activeLegalDoc = id;
+  const doc = getLegalDoc(currentLang, id);
+  legalDialogTitleEl.textContent = doc.title;
+  legalDialogUpdatedEl.textContent = doc.updated;
+  legalDialogBodyEl.replaceChildren();
+
+  const frag = document.createDocumentFragment();
+  for (const sec of doc.sections) {
+    const sectionEl = document.createElement('section');
+    sectionEl.className = 'legal-section';
+
+    const h3 = document.createElement('h3');
+    h3.textContent = sec.heading;
+    sectionEl.append(h3);
+
+    for (const para of sec.paragraphs) {
+      const p = document.createElement('p');
+      p.textContent = para;
+      sectionEl.append(p);
+    }
+    frag.append(sectionEl);
+  }
+  legalDialogBodyEl.append(frag);
+
+  if (legalDialogEl && !legalDialogEl.open && typeof legalDialogEl.showModal === 'function') {
+    legalDialogEl.showModal();
+  }
+}
+
 // Language switcher
 document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -217,9 +323,72 @@ document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     if (isSupportedLang(next)) {
       currentLang = next;
       applyLanguage(currentLang, true);
+      if (currentFileArtifacts.length > 0) {
+        renderFileArtifacts(currentFileArtifacts);
+      }
+      if (activeLegalDoc && legalDialogEl?.open) {
+        openLegalDialog(activeLegalDoc);
+      }
       runInspection();
     }
   });
+});
+
+// Local file upload & drag-and-drop (100% browser-side)
+uploadFileBtn.addEventListener('click', () => {
+  fileInputEl.click();
+});
+
+fileInputEl.addEventListener('change', () => {
+  const file = fileInputEl.files?.[0];
+  if (file) {
+    void handleSelectedFile(file);
+    fileInputEl.value = '';
+  }
+});
+
+const activateDrag = (e: DragEvent): void => {
+  e.preventDefault();
+  fileDropzoneEl.classList.add('drag-over');
+};
+
+const deactivateDrag = (e: DragEvent): void => {
+  e.preventDefault();
+  fileDropzoneEl.classList.remove('drag-over');
+};
+
+for (const target of [fileDropzoneEl, inputEl]) {
+  target.addEventListener('dragenter', activateDrag);
+  target.addEventListener('dragover', activateDrag);
+  target.addEventListener('dragleave', deactivateDrag);
+  target.addEventListener('drop', (e) => {
+    e.preventDefault();
+    fileDropzoneEl.classList.remove('drag-over');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      void handleSelectedFile(file);
+    }
+  });
+}
+
+// Legal dialogs
+document.querySelectorAll<HTMLButtonElement>('[data-legal]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.legal as LegalDocId | undefined;
+    if (id === 'privacy' || id === 'cookie' || id === 'legal') {
+      openLegalDialog(id);
+    }
+  });
+});
+
+closeLegalBtn?.addEventListener('click', () => {
+  legalDialogEl?.close();
+});
+
+legalDialogEl?.addEventListener('click', (e) => {
+  if (e.target === legalDialogEl) {
+    legalDialogEl.close();
+  }
 });
 
 // Sample buttons
@@ -248,6 +417,9 @@ document.getElementById('paste-btn')?.addEventListener('click', async () => {
 
 document.getElementById('clear-btn')?.addEventListener('click', () => {
   inputEl.value = '';
+  fileStatusEl.hidden = true;
+  fileStatusEl.textContent = '';
+  renderFileArtifacts([]);
   runInspection();
   inputEl.focus();
 });

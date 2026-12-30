@@ -1,0 +1,445 @@
+import { strFromU8, unzipSync } from 'fflate';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+export const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB client-side guard
+
+export interface FileHiddenArtifact {
+  source: string;
+  label: string;
+  content: string;
+}
+
+export interface ParsedFileResult {
+  fileName: string;
+  fileSize: number;
+  format: string;
+  extractedText: string;
+  hiddenArtifacts: FileHiddenArtifact[];
+  note?: string;
+}
+
+function getExtension(name: string): string {
+  const idx = name.lastIndexOf('.');
+  return idx >= 0 ? name.slice(idx + 1).toLowerCase() : '';
+}
+
+function decodeQuotedPrintable(input: string): string {
+  const unfolded = input.replace(/=\r?\n/g, '');
+  const bytes: number[] = [];
+  for (let i = 0; i < unfolded.length; i++) {
+    const ch = unfolded[i]!;
+    if (ch === '=' && i + 2 < unfolded.length && /^[0-9A-Fa-f]{2}$/.test(unfolded.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(unfolded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      bytes.push(unfolded.charCodeAt(i) & 0xff);
+    }
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+}
+
+function decodeBase64Utf8(input: string): string {
+  try {
+    const clean = input.replace(/\s+/g, '');
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  } catch {
+    return input;
+  }
+}
+
+function decodeRfc2047(value: string): string {
+  return value.replace(/=\?([^?]+)\?([BQ])\?([^?]*)\?=/gi, (_m, _charset: string, enc: string, data: string) => {
+    if (enc.toUpperCase() === 'B') {
+      return decodeBase64Utf8(data);
+    }
+    return decodeQuotedPrintable(data.replace(/_/g, ' '));
+  });
+}
+
+function inspectHtmlString(html: string, sourceLabel: string): { text: string; artifacts: FileHiddenArtifact[] } {
+  const artifacts: FileHiddenArtifact[] = [];
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  // 1. HTML comments
+  const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_COMMENT);
+  let commentNode = walker.nextNode();
+  while (commentNode) {
+    const val = (commentNode.nodeValue ?? '').trim();
+    if (val.length > 0 && !val.startsWith('[if ')) {
+      artifacts.push({
+        source: sourceLabel,
+        label: 'HTML comment (<!-- ... -->)',
+        content: val.slice(0, 600),
+      });
+    }
+    commentNode = walker.nextNode();
+  }
+
+  // 2. CSS-hidden elements (display:none, visibility:hidden, opacity:0, font-size:0, color:transparent/white)
+  const hiddenStyleRegex =
+    /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|$)|font-size\s*:\s*0(?:px|pt|em|rem)?(?:\s*;|$)|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\)))/i;
+
+  doc.querySelectorAll<HTMLElement>('[style], [hidden], template').forEach((el) => {
+    const style = el.getAttribute('style') ?? '';
+    const isHiddenAttr = el.hasAttribute('hidden') || el.tagName === 'TEMPLATE';
+    if (isHiddenAttr || hiddenStyleRegex.test(style)) {
+      const content = (el.textContent ?? '').trim();
+      if (content.length > 0) {
+        artifacts.push({
+          source: sourceLabel,
+          label: isHiddenAttr ? `Hidden <${el.tagName.toLowerCase()}>` : `CSS hidden (${style.slice(0, 60)})`,
+          content: content.slice(0, 600),
+        });
+      }
+    }
+  });
+
+  // Remove script/style before extracting readable text
+  doc.querySelectorAll('script, style').forEach((el) => el.remove());
+  const text = (doc.body?.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, artifacts };
+}
+
+function parseEml(raw: string): { text: string; artifacts: FileHiddenArtifact[] } {
+  const artifacts: FileHiddenArtifact[] = [];
+  const sections: string[] = [];
+
+  const splitIdx = raw.search(/\r?\n\r?\n/);
+  const headerBlock = splitIdx >= 0 ? raw.slice(0, splitIdx) : raw;
+  const bodyBlock = splitIdx >= 0 ? raw.slice(splitIdx).replace(/^\r?\n\r?\n/, '') : '';
+
+  // Unfold RFC 5322 headers
+  const unfoldedHeaders = headerBlock.replace(/\r?\n[ \t]+/g, ' ');
+  const headerLines = unfoldedHeaders.split(/\r?\n/);
+  const keyHeaders: string[] = [];
+  let contentType = 'text/plain';
+  let transferEncoding = '';
+  let boundary = '';
+
+  for (const line of headerLines) {
+    const colon = line.indexOf(':');
+    if (colon <= 0) continue;
+    const name = line.slice(0, colon).trim();
+    const val = decodeRfc2047(line.slice(colon + 1).trim());
+    const lower = name.toLowerCase();
+    if (['from', 'to', 'reply-to', 'subject', 'return-path', 'date'].includes(lower)) {
+      keyHeaders.push(`${name}: ${val}`);
+    }
+    if (lower === 'content-type') {
+      contentType = val;
+      const bMatch = /boundary\s*=\s*"?([^";\s]+)"?/i.exec(val);
+      if (bMatch?.[1]) boundary = bMatch[1];
+    }
+    if (lower === 'content-transfer-encoding') {
+      transferEncoding = val.toLowerCase();
+    }
+  }
+
+  if (keyHeaders.length > 0) {
+    sections.push(keyHeaders.join('\n'));
+  }
+
+  const decodePartBody = (partBody: string, encoding: string): string => {
+    if (encoding.includes('base64')) return decodeBase64Utf8(partBody);
+    if (encoding.includes('quoted-printable')) return decodeQuotedPrintable(partBody);
+    return partBody;
+  };
+
+  if (boundary) {
+    const rawParts = bodyBlock.split(`--${boundary}`);
+    for (const part of rawParts) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed === '--') continue;
+      const pSplit = part.search(/\r?\n\r?\n/);
+      if (pSplit < 0) continue;
+      const pHead = part.slice(0, pSplit).replace(/\r?\n[ \t]+/g, ' ');
+      const pBody = part.slice(pSplit).replace(/^\r?\n\r?\n/, '').replace(/\r?\n--$/, '');
+      const pCt = (/^content-type:\s*(.+)$/im.exec(pHead)?.[1] ?? 'text/plain').toLowerCase();
+      const pEnc = (/^content-transfer-encoding:\s*(.+)$/im.exec(pHead)?.[1] ?? '').toLowerCase();
+
+      if (pCt.includes('text/plain')) {
+        sections.push(decodePartBody(pBody, pEnc).trim());
+      } else if (pCt.includes('text/html')) {
+        const decodedHtml = decodePartBody(pBody, pEnc);
+        const htmlRes = inspectHtmlString(decodedHtml, 'EML text/html');
+        artifacts.push(...htmlRes.artifacts);
+        if (htmlRes.text) sections.push(htmlRes.text);
+      }
+    }
+  } else {
+    const decoded = decodePartBody(bodyBlock, transferEncoding);
+    if (contentType.toLowerCase().includes('text/html')) {
+      const htmlRes = inspectHtmlString(decoded, 'EML text/html');
+      artifacts.push(...htmlRes.artifacts);
+      if (htmlRes.text) sections.push(htmlRes.text);
+    } else {
+      sections.push(decoded.trim());
+    }
+  }
+
+  return { text: sections.filter(Boolean).join('\n\n'), artifacts };
+}
+
+function parseDocx(buffer: Uint8Array): { text: string; artifacts: FileHiddenArtifact[] } {
+  const files = unzipSync(buffer);
+  const artifacts: FileHiddenArtifact[] = [];
+  const paragraphs: string[] = [];
+  const parser = new DOMParser();
+
+  const xmlTargets = Object.keys(files).filter((k) =>
+    /^word\/(?:document|comments|header\d*|footer\d*|footnotes|endnotes)\.xml$/i.test(k),
+  );
+
+  for (const target of xmlTargets) {
+    const bytes = files[target];
+    if (!bytes) continue;
+    const xmlStr = strFromU8(bytes);
+    const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+
+    const pNodes = xmlDoc.getElementsByTagNameNS('*', 'p');
+    for (let i = 0; i < pNodes.length; i++) {
+      const p = pNodes[i]!;
+      const runs = p.getElementsByTagNameNS('*', 'r');
+      const pTexts: string[] = [];
+
+      for (let r = 0; r < runs.length; r++) {
+        const run = runs[r]!;
+        const tNodes = run.getElementsByTagNameNS('*', 't');
+        let runText = '';
+        for (let t = 0; t < tNodes.length; t++) {
+          runText += tNodes[t]?.textContent ?? '';
+        }
+        if (!runText) continue;
+        pTexts.push(runText);
+
+        // Check hidden run properties: w:vanish, w:webHidden, white color FFFFFF, tiny font sz <= 2 (1pt)
+        const rPr = run.getElementsByTagNameNS('*', 'rPr')[0];
+        if (rPr) {
+          const isVanish =
+            rPr.getElementsByTagNameNS('*', 'vanish').length > 0 ||
+            rPr.getElementsByTagNameNS('*', 'webHidden').length > 0;
+          const colorEl = rPr.getElementsByTagNameNS('*', 'color')[0];
+          const colorVal = (colorEl?.getAttribute('w:val') ?? colorEl?.getAttribute('val') ?? '').toUpperCase();
+          const szEl = rPr.getElementsByTagNameNS('*', 'sz')[0];
+          const szVal = Number(szEl?.getAttribute('w:val') ?? szEl?.getAttribute('val') ?? NaN);
+
+          if (isVanish) {
+            artifacts.push({ source: target, label: 'DOCX hidden text (<w:vanish/>)', content: runText });
+          } else if (colorVal === 'FFFFFF') {
+            artifacts.push({ source: target, label: 'DOCX white text (#FFFFFF)', content: runText });
+          } else if (Number.isFinite(szVal) && szVal <= 2) {
+            artifacts.push({ source: target, label: `DOCX micro font (${szVal / 2}pt)`, content: runText });
+          }
+        }
+      }
+
+      if (pTexts.length > 0) {
+        paragraphs.push(pTexts.join(''));
+      }
+    }
+  }
+
+  // Extract metadata properties
+  const coreXml = files['docProps/core.xml'];
+  if (coreXml) {
+    const doc = parser.parseFromString(strFromU8(coreXml), 'application/xml');
+    const metaTags = ['title', 'subject', 'creator', 'keywords', 'description'];
+    for (const tag of metaTags) {
+      const el = doc.getElementsByTagNameNS('*', tag)[0];
+      const val = el?.textContent?.trim();
+      if (val) {
+        paragraphs.push(`[meta:${tag}] ${val}`);
+      }
+    }
+  }
+
+  return { text: paragraphs.join('\n'), artifacts };
+}
+
+function parseOdt(buffer: Uint8Array): { text: string; artifacts: FileHiddenArtifact[] } {
+  const files = unzipSync(buffer);
+  const artifacts: FileHiddenArtifact[] = [];
+  const paragraphs: string[] = [];
+  const parser = new DOMParser();
+
+  const contentBytes = files['content.xml'];
+  if (contentBytes) {
+    const xmlDoc = parser.parseFromString(strFromU8(contentBytes), 'application/xml');
+
+    // Find hidden style names (text:display="none")
+    const hiddenStyles = new Set<string>();
+    const styles = xmlDoc.getElementsByTagNameNS('*', 'style');
+    for (let i = 0; i < styles.length; i++) {
+      const s = styles[i]!;
+      const sName = s.getAttribute('style:name') ?? s.getAttribute('name');
+      const props = s.getElementsByTagNameNS('*', 'text-properties')[0];
+      const disp = props?.getAttribute('text:display') ?? props?.getAttribute('display');
+      if (sName && disp === 'none') {
+        hiddenStyles.add(sName);
+      }
+    }
+
+    const pNodes = xmlDoc.getElementsByTagNameNS('*', 'p');
+    for (let i = 0; i < pNodes.length; i++) {
+      const p = pNodes[i]!;
+      const txt = p.textContent ?? '';
+      if (txt.trim()) paragraphs.push(txt);
+    }
+
+    // Check spans with hidden style
+    if (hiddenStyles.size > 0) {
+      const spans = xmlDoc.getElementsByTagNameNS('*', 'span');
+      for (let i = 0; i < spans.length; i++) {
+        const sp = spans[i]!;
+        const st = sp.getAttribute('text:style-name') ?? sp.getAttribute('style-name') ?? '';
+        if (hiddenStyles.has(st) && sp.textContent?.trim()) {
+          artifacts.push({
+            source: 'content.xml',
+            label: 'ODT hidden text (text:display="none")',
+            content: sp.textContent.trim(),
+          });
+        }
+      }
+    }
+
+    // Annotations / comments
+    const notes = xmlDoc.getElementsByTagNameNS('*', 'annotation');
+    for (let i = 0; i < notes.length; i++) {
+      const noteText = notes[i]?.textContent?.trim();
+      if (noteText) {
+        artifacts.push({ source: 'content.xml', label: 'ODT annotation/comment', content: noteText });
+      }
+    }
+  }
+
+  const metaBytes = files['meta.xml'];
+  if (metaBytes) {
+    const metaDoc = parser.parseFromString(strFromU8(metaBytes), 'application/xml');
+    for (const tag of ['title', 'subject', 'description', 'keyword']) {
+      const el = metaDoc.getElementsByTagNameNS('*', tag)[0];
+      const val = el?.textContent?.trim();
+      if (val) paragraphs.push(`[meta:${tag}] ${val}`);
+    }
+  }
+
+  return { text: paragraphs.join('\n'), artifacts };
+}
+
+async function parsePdf(buffer: Uint8Array): Promise<{ text: string; artifacts: FileHiddenArtifact[] }> {
+  const pdfjsLib = await import('pdfjs-dist');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+  const artifacts: FileHiddenArtifact[] = [];
+  const pages: string[] = [];
+
+  const loadingTask = pdfjsLib.getDocument({ data: buffer, useSystemFonts: true });
+  const pdf = await loadingTask.promise;
+
+  // Metadata
+  try {
+    const meta = await pdf.getMetadata();
+    const info = (meta.info ?? {}) as Record<string, unknown>;
+    for (const key of ['Title', 'Author', 'Subject', 'Keywords']) {
+      const val = info[key];
+      if (typeof val === 'string' && val.trim()) {
+        pages.push(`[pdf:${key}] ${val.trim()}`);
+      }
+    }
+  } catch {
+    // ignore metadata errors
+  }
+
+  const maxPages = Math.min(pdf.numPages, 100);
+  for (let p = 1; p <= maxPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const pageStrings: string[] = [];
+    for (const item of content.items) {
+      if (!('str' in item)) continue;
+      const str = item.str;
+      if (str) pageStrings.push(str);
+      // Detect micro-font / near-zero scale text (common PDF prompt injection trick)
+      const height = Math.abs(item.height ?? 0);
+      if (str.trim().length >= 3 && height > 0 && height <= 1.5) {
+        artifacts.push({
+          source: `PDF p.${p}`,
+          label: `PDF micro-font text (${height.toFixed(2)}pt)`,
+          content: str.trim(),
+        });
+      }
+    }
+    if (pageStrings.length > 0) {
+      pages.push(pageStrings.join(' '));
+    }
+  }
+
+  return { text: pages.join('\n'), artifacts };
+}
+
+function parseLegacyDoc(buffer: Uint8Array): { text: string; note: string } {
+  // Best-effort extraction of readable UTF-16LE / ASCII runs from binary Word 97-2003 (.doc)
+  const ascii = new TextDecoder('latin1').decode(buffer);
+  const chunks = ascii.match(/[\x20-\x7e\u00a0-\u00ff]{6,}/g) ?? [];
+  const filtered = chunks.filter((c) => !/^(?:Root Entry|WordDocument|1Table|0Table|SummaryInformation)/.test(c));
+  return {
+    text: filtered.slice(0, 500).join('\n'),
+    note: 'Legacy binary .doc: best-effort local text extraction (use .docx for full XML inspection).',
+  };
+}
+
+export async function parseLocalFile(file: File): Promise<ParsedFileResult> {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new RangeError(`File exceeds 15 MB client-side limit (${(file.size / 1024 / 1024).toFixed(1)} MB).`);
+  }
+
+  const ext = getExtension(file.name);
+  const arrayBuffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+
+  if (ext === 'eml') {
+    const raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    const { text, artifacts } = parseEml(raw);
+    return { fileName: file.name, fileSize: file.size, format: 'EML', extractedText: text, hiddenArtifacts: artifacts };
+  }
+
+  if (ext === 'docx') {
+    const { text, artifacts } = parseDocx(bytes);
+    return { fileName: file.name, fileSize: file.size, format: 'DOCX', extractedText: text, hiddenArtifacts: artifacts };
+  }
+
+  if (ext === 'odt') {
+    const { text, artifacts } = parseOdt(bytes);
+    return { fileName: file.name, fileSize: file.size, format: 'ODT', extractedText: text, hiddenArtifacts: artifacts };
+  }
+
+  if (ext === 'pdf') {
+    const { text, artifacts } = await parsePdf(bytes);
+    return { fileName: file.name, fileSize: file.size, format: 'PDF', extractedText: text, hiddenArtifacts: artifacts };
+  }
+
+  if (ext === 'doc') {
+    const { text, note } = parseLegacyDoc(bytes);
+    return { fileName: file.name, fileSize: file.size, format: 'DOC', extractedText: text, hiddenArtifacts: [], note };
+  }
+
+  if (ext === 'html' || ext === 'htm') {
+    const raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    const { text, artifacts } = inspectHtmlString(raw, file.name);
+    return { fileName: file.name, fileSize: file.size, format: 'HTML', extractedText: text, hiddenArtifacts: artifacts };
+  }
+
+  // Plain text / Markdown / JSON / CSV / XML / source code
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  return {
+    fileName: file.name,
+    fileSize: file.size,
+    format: ext ? ext.toUpperCase() : 'TXT',
+    extractedText: text,
+    hiddenArtifacts: [],
+  };
+}

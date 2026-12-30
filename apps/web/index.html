@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self';"
     />
-    <title>incolla.it — Verifica testo nascosto, Unicode smuggling e prompt injection</title>
+    <title>incolla.it — Verifica testo nascosto, file locali, Unicode smuggling e prompt injection</title>
     <meta
       name="description"
-      content="Ispeziona in locale qualsiasi testo incollato per scoprire caratteri invisibili, Unicode Tags, Trojan Source Bidi, omoglifi e comandi nascosti per agenti AI. Disponibile anche via REST API e MCP."
+      content="Ispeziona 100% nel browser testi incollati e file (.eml, .docx, .odt, .pdf, .doc, .html) per scoprire caratteri invisibili, Unicode Tags, Trojan Source Bidi, omoglifi e prompt injection. Zero cookie, zero tracce su server."
     />
     <meta name="theme-color" content="#F7F6F2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/assets/fonts.css" />
   </head>
   <body>
@@ -23,7 +24,16 @@
     <header class="site-header">
       <div class="wrap header-inner">
         <a class="brand" href="#inspector" aria-label="incolla.it">
-          <span class="brand-mark" aria-hidden="true"></span>
+          <svg class="brand-logo" width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="currentColor" class="logo-bg" />
+            <rect x="12" y="6" width="12" height="4.5" rx="2" fill="#F7F6F2" />
+            <rect x="8.5" y="9" width="19" height="20.5" rx="3" stroke="#F7F6F2" stroke-width="2" />
+            <line x1="12.5" y1="14.5" x2="22.5" y2="14.5" stroke="#F7F6F2" stroke-width="1.8" stroke-linecap="round" />
+            <rect x="6.5" y="18.2" width="23" height="2.4" rx="1.2" fill="#3B82F6" />
+            <circle cx="13.5" cy="24.2" r="1.4" fill="#93C5FD" />
+            <circle cx="18" cy="24.2" r="1.4" fill="#3B82F6" />
+            <circle cx="22.5" cy="24.2" r="1.4" fill="#93C5FD" />
+          </svg>
           <span class="brand-name">incolla<span class="brand-tld">.it</span></span>
         </a>
 
@@ -37,7 +47,9 @@
           <div class="lang-switcher" role="group" aria-label="Lingua" data-i18n-aria="ariaLangGroup">
             <button type="button" class="lang-btn" data-lang="it" aria-pressed="true">IT</button>
             <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+            <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FR</button>
             <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+            <button type="button" class="lang-btn" data-lang="de" aria-pressed="false">DE</button>
             <button type="button" class="lang-btn" data-lang="zh-CN" aria-pressed="false">中文</button>
           </div>
           <button
@@ -90,6 +102,15 @@
                 </button>
               </div>
               <div class="action-group">
+                <input
+                  type="file"
+                  id="file-input"
+                  class="sr-only"
+                  accept=".eml,.docx,.odt,.pdf,.doc,.html,.htm,.md,.txt,.json,.csv,.xml,.log"
+                />
+                <button type="button" id="upload-file-btn" class="btn-secondary" data-i18n="btnUploadFile">
+                  Carica file locale
+                </button>
                 <button type="button" id="paste-btn" class="btn-secondary" data-i18n="btnPaste">
                   Incolla appunti
                 </button>
@@ -97,6 +118,21 @@
                   Pulisci
                 </button>
               </div>
+            </div>
+
+            <div id="file-dropzone" class="file-dropzone">
+              <div class="dropzone-text">
+                <strong data-i18n="dropHint">Trascina qui un file (.eml, .docx, .odt, .pdf, .doc, .html, .md, .txt, .json)</strong>
+                <span data-i18n="dropLocalNote">Letto solo nella memoria del tuo browser — nessun invio al server</span>
+              </div>
+              <span id="file-status" class="file-status" hidden></span>
+            </div>
+
+            <div id="file-artifacts-box" class="decoded-box file-artifacts-box" hidden>
+              <div class="decoded-head">
+                <strong id="file-artifacts-title"></strong>
+              </div>
+              <div id="file-artifacts-list" class="decoded-list"></div>
             </div>
 
             <div class="input-panel">
@@ -317,18 +353,52 @@
     </main>
 
     <footer class="site-footer">
-      <div class="wrap footer-inner">
-        <div class="footer-left">
-          <strong>incolla.it</strong>
-          <span class="sep" aria-hidden="true">·</span>
-          <span data-i18n="footerPrivacy">Zero cookie, nessun tracciamento, nessun testo salvato.</span>
+      <div class="wrap footer-stack">
+        <div class="footer-top">
+          <div class="footer-company">
+            <strong>Caput Mundi Italia s.r.l.</strong>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>P.IVA / C.F. IT05080860967</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>SDI: 6EWHWLT</span>
+            <br />
+            <span>Sede Legale: Via Luigi Ornato 134, 20162 Milano (MI)</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Sede Operativa: Via Santini 1, 20015 Parabiago (MI)</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="mailto:privacy@caputmundi.eu">privacy@caputmundi.eu</a>
+          </div>
+          <div class="footer-legal-links">
+            <button type="button" class="link-btn" data-legal="privacy" data-i18n="linkPrivacy">Privacy Policy</button>
+            <button type="button" class="link-btn" data-legal="cookie" data-i18n="linkCookie">Cookie Policy (Zero Cookie)</button>
+            <button type="button" class="link-btn" data-legal="legal" data-i18n="linkLegal">Note Legali</button>
+          </div>
         </div>
-        <div class="footer-right">
-          <span data-i18n="footerCreditPrefix">Realizzato da</span>
-          <a href="https://www.webmarkethink.it" target="_blank" rel="noopener noreferrer">WebMarkeThink.it</a>
+        <div class="footer-bottom">
+          <div class="footer-left">
+            <strong>incolla.it</strong>
+            <span class="sep" aria-hidden="true">·</span>
+            <span data-i18n="footerPrivacy">Zero cookie, nessun tracciamento, nessun testo o file salvato.</span>
+          </div>
+          <div class="footer-right">
+            <span data-i18n="footerCreditPrefix">Realizzato da</span>
+            <a href="https://www.webmarkethink.it" target="_blank" rel="noopener noreferrer">WebMarkeThink.it</a>
+          </div>
         </div>
       </div>
     </footer>
+
+    <!-- Modale Legale (Privacy, Cookie, Note Legali) -->
+    <dialog id="legal-dialog" class="a11y-dialog legal-dialog" aria-labelledby="legal-dialog-title">
+      <div class="a11y-head">
+        <div>
+          <h2 id="legal-dialog-title"></h2>
+          <span id="legal-dialog-updated" class="a11y-hint"></span>
+        </div>
+        <button type="button" id="close-legal-btn" class="btn-ghost" data-i18n="a11yClose">Chiudi</button>
+      </div>
+      <div id="legal-dialog-body" class="legal-body"></div>
+    </dialog>
 
     <!-- Pannello Accessibilità WCAG 2.2 AA (<dialog> nativo) -->
     <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
