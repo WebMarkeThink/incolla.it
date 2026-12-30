@@ -1097,6 +1097,7 @@ h2 {
 .legal-dialog {
   width: min(680px, calc(100vw - 32px));
   max-height: 85vh;
+  overflow: hidden;
 }
 
 .legal-body {
