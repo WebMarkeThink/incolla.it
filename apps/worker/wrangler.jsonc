@@ -3,6 +3,10 @@
   "name": "incolla-it",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-01",
+  "routes": [
+    { "pattern": "incolla.it", "custom_domain": true },
+    { "pattern": "www.incolla.it", "custom_domain": true }
+  ],
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
