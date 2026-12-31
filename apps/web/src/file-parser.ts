@@ -631,8 +631,17 @@ function extractUtf16LeRuns(buffer: Uint8Array, start: number): string[] {
   for (let i = start; i + 1 < buffer.length; i += 2) {
     const lo = buffer[i]!;
     const hi = buffer[i + 1]!;
-    const printable = hi === 0 && lo >= 0x20 && lo !== 0x7f;
-    if (printable) current += String.fromCharCode(lo);
+    const cp = lo | (hi << 8);
+    const bidiOrInvisible =
+      cp === 0x061c ||
+      cp === 0x200b || cp === 0x200c || cp === 0x200d || cp === 0x200e || cp === 0x200f ||
+      cp === 0xfeff ||
+      (cp >= 0x202a && cp <= 0x202e) ||
+      (cp >= 0x2066 && cp <= 0x2069);
+    const latin = hi === 0 && lo >= 0x20 && lo !== 0x7f;
+    const arabicOrHebrew = cp >= 0x0590 && cp <= 0x06ff;
+    const printable = bidiOrInvisible || latin || arabicOrHebrew;
+    if (printable) current += String.fromCharCode(cp);
     else {
       if (current.length >= 6) runs.push(current);
       current = '';
