@@ -322,6 +322,15 @@ export function parsePastedStructuredContent(raw: string): PastedStructuredResul
   return null;
 }
 
+
+function isNearWhite(color: string): boolean {
+  if (!/^[0-9A-F]{6}$/.test(color)) return false;
+  const r = parseInt(color.slice(0, 2), 16);
+  const g = parseInt(color.slice(2, 4), 16);
+  const b = parseInt(color.slice(4, 6), 16);
+  return r >= 0xf0 && g >= 0xf0 && b >= 0xf0;
+}
+
 function parseDocx(buffer: Uint8Array): { text: string; artifacts: FileHiddenArtifact[] } {
   const files = unzipSync(buffer);
   const artifacts: FileHiddenArtifact[] = [];
@@ -367,8 +376,8 @@ function parseDocx(buffer: Uint8Array): { text: string; artifacts: FileHiddenArt
 
           if (isVanish) {
             artifacts.push({ source: target, label: 'DOCX hidden text (<w:vanish/>)', content: runText });
-          } else if (colorVal === 'FFFFFF') {
-            artifacts.push({ source: target, label: 'DOCX white text (#FFFFFF)', content: runText });
+          } else if (isNearWhite(colorVal)) {
+            artifacts.push({ source: target, label: `DOCX near-white text (#${colorVal})`, content: runText });
           } else if (Number.isFinite(szVal) && szVal <= 2) {
             artifacts.push({ source: target, label: `DOCX micro font (${szVal / 2}pt)`, content: runText });
           }
@@ -467,6 +476,32 @@ function parseOdt(buffer: Uint8Array): { text: string; artifacts: FileHiddenArti
   return { text: paragraphs.join('\n'), artifacts };
 }
 
+
+function rgbArgsNearWhite(args: unknown[]): boolean {
+  if (args.length === 1 && typeof args[0] === 'string') {
+    const hex = args[0].replace('#', '').toUpperCase();
+    return isNearWhite(hex);
+  }
+  const nums = args.slice(0, 3).map((v) => Number(v));
+  if (nums.length < 3 || nums.some((n) => !Number.isFinite(n))) return false;
+  const scaled = nums.every((n) => n <= 1) ? nums.map((n) => n * 255) : nums;
+  return scaled.every((n) => n >= 0xf0);
+}
+
+function pdfTextFromArgs(args: unknown[]): string {
+  const first = args[0];
+  if (typeof first === 'string') return first;
+  if (!Array.isArray(first)) return '';
+  let out = '';
+  for (const part of first) {
+    if (typeof part === 'string') out += part;
+    else if (part && typeof part === 'object' && 'unicode' in part && typeof (part as { unicode?: unknown }).unicode === 'string') {
+      out += (part as { unicode: string }).unicode;
+    }
+  }
+  return out;
+}
+
 async function parsePdf(buffer: Uint8Array): Promise<{ text: string; artifacts: FileHiddenArtifact[] }> {
   const pdfjsLib = await import('pdfjs-dist');
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -509,6 +544,78 @@ async function parsePdf(buffer: Uint8Array): Promise<{ text: string; artifacts: 
           content: str.trim(),
         });
       }
+      const transform = item.transform;
+      if (str.trim().length >= 3 && Array.isArray(transform) && transform.length >= 6) {
+        const x = Number(transform[4]);
+        const y = Number(transform[5]);
+        const view = page.view;
+        if (
+          Number.isFinite(x) &&
+          Number.isFinite(y) &&
+          (x < (view[0] ?? 0) || x > (view[2] ?? 0) || y < (view[1] ?? 0) || y > (view[3] ?? 0))
+        ) {
+          artifacts.push({
+            source: `PDF p.${p}`,
+            label: 'PDF text outside page',
+            content: str.trim(),
+          });
+        }
+      }
+    }
+
+    try {
+      const ops = await page.getOperatorList();
+      let fillNearWhite = false;
+      let textX = 0;
+      let textY = 0;
+      const OPS = pdfjsLib.OPS;
+      for (let i = 0; i < ops.fnArray.length; i++) {
+        const fn = ops.fnArray[i];
+        const args = ops.argsArray[i] ?? [];
+        if (fn === OPS.beginText) {
+          textX = 0;
+          textY = 0;
+        } else if (fn === OPS.moveText || fn === OPS.setLeadingMoveText) {
+          textX += Number(args[0] ?? 0);
+          textY += Number(args[1] ?? 0);
+        } else if (fn === OPS.setTextMatrix && args.length >= 6) {
+          textX = Number(args[4] ?? 0);
+          textY = Number(args[5] ?? 0);
+        }
+        if (fn === OPS.setFillRGBColor) {
+          fillNearWhite = rgbArgsNearWhite(args);
+        } else if (fn === OPS.setFillGray) {
+          const g = Number(args[0]);
+          fillNearWhite = Number.isFinite(g) && g >= 0.94;
+        }
+        if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText) {
+          const shown = pdfTextFromArgs(args).trim();
+          const view = page.view;
+          const outside =
+            shown.length >= 3 &&
+            (textX < (view[0] ?? 0) || textX > (view[2] ?? 0) || textY < (view[1] ?? 0) || textY > (view[3] ?? 0));
+          if (outside) {
+            artifacts.push({
+              source: `PDF p.${p}`,
+              label: 'PDF text outside page',
+              content: shown,
+            });
+            pageStrings.push(shown);
+          }
+        }
+        if (fillNearWhite && (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText)) {
+          const shown = pdfTextFromArgs(args);
+          if (shown.trim().length >= 3) {
+            artifacts.push({
+              source: `PDF p.${p}`,
+              label: 'PDF white text',
+              content: shown.trim(),
+            });
+          }
+        }
+      }
+    } catch {
+      // Color operators are optional; keep the extracted text.
     }
     if (pageStrings.length > 0) {
       pages.push(pageStrings.join(' '));
