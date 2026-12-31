@@ -44,7 +44,7 @@ const PHISHING_TEXT_RULES: readonly PhishingRule[] = [
     description:
       'Matches common SMS/email smishing lures involving blocked parcels, small customs fees, or unexpected tax/INPS refunds.',
     pattern:
-      /\b(?:(?:pacco|spedizione|consegna)\s+(?:in\s+giacenza|bloccato|bloccata|fermo|sospesa|non\s+riuscita)|(?:spese|tassa)\s+(?:doganali|di\s+spedizione|di\s+sblocco)|rimborso\s+(?:fiscale|inps|agenzia\s+delle\s+entrate)\s+(?:disponibile|in\s+attesa|da\s+riscuotere)|(?:parcel|package|delivery)\s+(?:held|suspended|failed|customs\s+fee)|tax\s+refund\s+(?:available|pending))\b/gi,
+      /\b(?:(?:pacco|spedizione|consegna)\s+(?:è\s+|e'\s+)?(?:in\s+giacenza|bloccato|bloccata|fermo|sospesa|non\s+riuscita)|(?:spese|tassa)\s+(?:doganali|di\s+sdoganamento|di\s+spedizione|di\s+sblocco)|rimborso\s+(?:fiscale|inps|agenzia\s+delle\s+entrate)\s+(?:disponibile|in\s+attesa|da\s+riscuotere)|(?:parcel|package|delivery)\s+(?:held|suspended|failed|customs\s+fee)|tax\s+refund\s+(?:available|pending))\b/gi,
   },
 ];
 
