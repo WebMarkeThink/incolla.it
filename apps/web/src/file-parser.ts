@@ -100,7 +100,7 @@ function inspectHtmlString(html: string, sourceLabel: string): { text: string; a
 
   // 2. CSS-hidden elements (display:none, visibility:hidden, opacity:0, font-size:0, color:transparent/white)
   const hiddenStyleRegex =
-    /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|$)|font-size\s*:\s*0(?:px|pt|em|rem)?(?:\s*;|$)|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\)))/i;
+    /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|$)|font-size\s*:\s*0(?:px|pt|em|rem)?(?:\s*;|$)|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\))|(?:left|top|right|bottom)\s*:\s*-\d{3,}(?:px|em|rem)?|text-indent\s*:\s*-\d{3,}(?:px|em|rem)?|clip\s*:\s*rect\(\s*0)/i;
 
   doc.querySelectorAll<HTMLElement>('[style], [hidden], template').forEach((el) => {
     const style = el.getAttribute('style') ?? '';
@@ -625,11 +625,37 @@ async function parsePdf(buffer: Uint8Array): Promise<{ text: string; artifacts: 
   return { text: pages.join('\n'), artifacts };
 }
 
+function extractUtf16LeRuns(buffer: Uint8Array, start: number): string[] {
+  const runs: string[] = [];
+  let current = '';
+  for (let i = start; i + 1 < buffer.length; i += 2) {
+    const lo = buffer[i]!;
+    const hi = buffer[i + 1]!;
+    const printable = hi === 0 && lo >= 0x20 && lo !== 0x7f;
+    if (printable) current += String.fromCharCode(lo);
+    else {
+      if (current.length >= 6) runs.push(current);
+      current = '';
+    }
+  }
+  if (current.length >= 6) runs.push(current);
+  return runs;
+}
+
 function parseLegacyDoc(buffer: Uint8Array): { text: string; note: string } {
   // Best-effort extraction of readable UTF-16LE / ASCII runs from binary Word 97-2003 (.doc)
   const ascii = new TextDecoder('latin1').decode(buffer);
   const chunks = ascii.match(/[\x20-\x7e\u00a0-\u00ff]{6,}/g) ?? [];
-  const filtered = chunks.filter((c) => !/^(?:Root Entry|WordDocument|1Table|0Table|SummaryInformation)/.test(c));
+  const utf16 = [...extractUtf16LeRuns(buffer, 0), ...extractUtf16LeRuns(buffer, 1)];
+  const seen = new Set<string>();
+  const filtered: string[] = [];
+  for (const chunk of [...utf16, ...chunks]) {
+    const value = chunk.trim();
+    if (!value || seen.has(value)) continue;
+    if (/^(?:Root Entry|WordDocument|1Table|0Table|SummaryInformation)/.test(value)) continue;
+    seen.add(value);
+    filtered.push(value);
+  }
   return {
     text: filtered.slice(0, 500).join('\n'),
     note: 'Legacy binary .doc: best-effort local text extraction (use .docx for full XML inspection).',

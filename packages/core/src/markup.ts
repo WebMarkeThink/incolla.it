@@ -5,7 +5,7 @@ const HIDDEN_STYLE_ATTR_REGEX =
   /<([a-z][a-z0-9-]*)\b([^>]*\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*)>([\s\S]*?)<\/\1>/gi;
 
 const HIDDEN_CSS_PROP_REGEX =
-  /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|$)|font-size\s*:\s*0(?:px|pt|em|rem|%)?(?:\s*;|$)|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\)))/i;
+  /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|$)|font-size\s*:\s*0(?:px|pt|em|rem|%)?(?:\s*;|$)|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\))|(?:left|top|right|bottom)\s*:\s*-\d{3,}(?:px|em|rem)?|text-indent\s*:\s*-\d{3,}(?:px|em|rem)?|clip\s*:\s*rect\(\s*0)/i;
 
 const HIDDEN_ATTR_TAG_REGEX = /<([a-z][a-z0-9-]*)\b[^>]*\bhidden(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?[^>]*>([\s\S]*?)<\/\1>/gi;
 
