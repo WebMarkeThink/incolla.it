@@ -1,5 +1,6 @@
 import { scanHomoglyphs } from './homoglyphs.js';
 import { scanInjections } from './injection.js';
+import { scanHiddenMarkup } from './markup.js';
 import { scanPhishing } from './phishing.js';
 import { sanitizeText } from './sanitize.js';
 import { DEMO_SAMPLES, encodeUnicodeTags } from './samples.js';
@@ -64,6 +65,7 @@ function emptyCategoryCounts(): Record<FindingCategory, number> {
     prompt_injection: 0,
     encoded_payload: 0,
     phishing: 0,
+    hidden_markup: 0,
   };
 }
 
@@ -87,13 +89,16 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
   const lineIndex = buildLineIndex(input);
 
   const unicodeRes = scanUnicode(input, lineIndex, reportNonStandardSpaces);
+  const markupRes = scanHiddenMarkup(input, lineIndex);
   const homoglyphRes = scanHomoglyphs(input, lineIndex);
-  const injectionRes = scanInjections(input, lineIndex, unicodeRes.decodedPayloads);
+  const preDecodedPayloads = [...unicodeRes.decodedPayloads, ...markupRes.decodedPayloads];
+  const injectionRes = scanInjections(input, lineIndex, preDecodedPayloads);
   const phishingRes = scanPhishing(input, lineIndex);
 
-  const decodedPayloads = [...unicodeRes.decodedPayloads, ...injectionRes.decodedPayloads];
+  const decodedPayloads = [...preDecodedPayloads, ...injectionRes.decodedPayloads];
   const findings = [
     ...unicodeRes.findings,
+    ...markupRes.findings,
     ...homoglyphRes.findings,
     ...injectionRes.findings,
     ...phishingRes.findings,
@@ -117,7 +122,7 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
     totalChars: input.length,
     totalCodepoints,
     totalLines: lineIndex.starts.length,
-    hiddenCharCount: unicodeRes.hiddenCharCount,
+    hiddenCharCount: unicodeRes.hiddenCharCount + markupRes.hiddenMarkupCount,
     bidiCount: unicodeRes.bidiCount,
     homoglyphCount: homoglyphRes.homoglyphCount,
     injectionCount: injectionRes.injectionCount,

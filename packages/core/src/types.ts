@@ -13,7 +13,8 @@ export type FindingCategory =
   | 'homoglyph'
   | 'prompt_injection'
   | 'encoded_payload'
-  | 'phishing';
+  | 'phishing'
+  | 'hidden_markup';
 
 export interface Finding {
   id: string;
@@ -41,7 +42,7 @@ export interface Finding {
 }
 
 export interface DecodedPayload {
-  source: 'unicode_tag' | 'variation_selector' | 'base64';
+  source: 'unicode_tag' | 'variation_selector' | 'base64' | 'html_hidden';
   start: number;
   end: number;
   line: number;

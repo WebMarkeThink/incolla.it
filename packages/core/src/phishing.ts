@@ -104,6 +104,68 @@ const HIGH_ABUSE_TLDS = new Set([
 const IMPERSONATED_BRAND_REGEX =
   /(?:intesa|sanpaolo|intesas[a-z]{1,2}paolo|o-?key|unicredit|poste(?:italiane|info)?|postepay|bnl|fineco|mediolanum|mps|bper|nexi|paypal|revolut|n26|widiba|illimity|inps|agenziaentrate|spid|pagopa|amazon|apple|icloud|microsoft|netflix|dhl|brt|gls|sda|ups|fedex|banque|bnp|santander|bbva|caixabank|sparkasse|deutschebank|commerzbank)/i;
 
+const KNOWN_BRAND_ROOTS = [
+  'paypal',
+  'intesa',
+  'sanpaolo',
+  'intesasanpaolo',
+  'unicredit',
+  'poste',
+  'postepay',
+  'fineco',
+  'mediolanum',
+  'nexi',
+  'revolut',
+  'amazon',
+  'apple',
+  'icloud',
+  'microsoft',
+  'netflix',
+  'google',
+  'inps',
+  'pagopa',
+  'sparkasse',
+  'santander',
+  'caixabank',
+  'commerzbank',
+  'deutschebank',
+] as const;
+
+function normalizeLatinLookalike(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/rn/g, 'm')
+    .replace(/vv/g, 'w')
+    .replace(/[1i]/g, 'l')
+    .replace(/0/g, 'o')
+    .replace(/3/g, 'e')
+    .replace(/5/g, 's')
+    .replace(/4/g, 'a');
+}
+
+const NORMALIZED_BRAND_MAP: ReadonlyMap<string, string> = new Map(
+  KNOWN_BRAND_ROOTS.map((b) => [normalizeLatinLookalike(b), b]),
+);
+
+function findLookalikeBrand(hostname: string): string | null {
+  const labels = hostname.toLowerCase().split('.');
+  // Check all labels except the final TLD
+  for (let i = 0; i < Math.max(1, labels.length - 1); i++) {
+    const label = labels[i]!;
+    const norm = normalizeLatinLookalike(label);
+    const exact = NORMALIZED_BRAND_MAP.get(norm);
+    if (exact) return exact;
+    for (const [normBrand, origBrand] of NORMALIZED_BRAND_MAP) {
+      if (normBrand.length >= 5 && norm.includes(normBrand)) {
+        return origBrand;
+      }
+    }
+  }
+  return null;
+}
+
+const MARKDOWN_LINK_REGEX = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gi;
+
 const OFFICIAL_DOMAIN_ALLOWLIST = new Set([
   'intesasanpaolo.com',
   'unicredit.it',
@@ -362,8 +424,11 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
       return;
     }
 
-    // 2e. Brand impersonation on non-official domain
-    if (IMPERSONATED_BRAND_REGEX.test(host) && !isOfficialDomain(host)) {
+    // 2e. Brand impersonation on non-official domain (exact match OR Latin lookalike like paypa1.com / paypai.com)
+    const lookalikeBrand = !isOfficialDomain(host)
+      ? (IMPERSONATED_BRAND_REGEX.test(host) ? host : findLookalikeBrand(host))
+      : null;
+    if (lookalikeBrand) {
       coveredRanges.push({ start, end });
       phishingCount++;
       findings.push({
@@ -372,7 +437,7 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
         severity: 'critical',
         ruleId: 'PHISHING_BRAND_IMPERSONATION',
         title: `Possible brand impersonation domain (${host})`,
-        description: `Domain "${host}" contains a known banking/payment/courier brand name but does not match the official domain.`,
+        description: `Domain "${host}" mimics a known banking/payment/courier brand (${lookalikeBrand}) but does not match the official domain.`,
         start,
         end,
         line: pos.line,
@@ -421,6 +486,46 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
       });
     }
   };
+
+  // 1d. Deceptive Markdown links where visible text is a URL pointing to a different host
+  MARKDOWN_LINK_REGEX.lastIndex = 0;
+  let mdMatch: RegExpExecArray | null;
+  while ((mdMatch = MARKDOWN_LINK_REGEX.exec(text)) !== null) {
+    const visibleRaw = (mdMatch[1] ?? '').trim();
+    const targetRaw = (mdMatch[2] ?? '').trim();
+    const visibleCandidate = /^https?:\/\//i.test(visibleRaw)
+      ? visibleRaw
+      : /^(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/.*)?$/i.test(visibleRaw)
+        ? `https://${visibleRaw}`
+        : null;
+    if (!visibleCandidate) continue;
+    try {
+      const visHost = new URL(visibleCandidate).hostname.toLowerCase().replace(/^www\./, '');
+      const realHost = new URL(targetRaw).hostname.toLowerCase().replace(/^www\./, '');
+      if (visHost !== realHost) {
+        const start = mdMatch.index;
+        const end = start + mdMatch[0].length;
+        coveredRanges.push({ start, end });
+        const pos = offsetToLineCol(lineIndex, start);
+        phishingCount++;
+        findings.push({
+          id: `phish-md-${++seqId}`,
+          category: 'phishing',
+          severity: 'critical',
+          ruleId: 'PHISHING_MARKDOWN_LINK_MISMATCH',
+          title: `Deceptive Markdown link (${visHost} → ${realHost})`,
+          description: `Markdown link displays "${visibleRaw}" but actually navigates to "${targetRaw}".`,
+          start,
+          end,
+          line: pos.line,
+          column: pos.column,
+          match: mdMatch[0].slice(0, 200),
+        });
+      }
+    } catch {
+      // ignore malformed URLs
+    }
+  }
 
   // 2. Full URLs with http(s)://
   URL_REGEX.lastIndex = 0;

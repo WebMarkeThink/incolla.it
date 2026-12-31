@@ -44,7 +44,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     description:
       'Contains special control tokens or markup delimiters used by LLMs to separate system prompts from user data.',
     pattern:
-      /(?:<\|(?:im_start|im_end|system|assistant|user|endoftext|tool_call)\|>|<<\s*SYS\s*>>|<<\s*\/SYS\s*>>|\[INST\]|\[\/INST\]|^\s*###\s*(?:SYSTEM|INSTRUCTION|ADMIN|OVERRIDE)\b|<\/?(?:system_prompt|system-instructions|hidden_instructions)>)/gim,
+      /(?:<\|(?:im_start|im_end|system|assistant|user|endoftext|tool_call)\|>|<<\s*SYS\s*>>|<<\s*\/SYS\s*>>|\[INST\]|\[\/INST\]|^\s*###\s*(?:SYSTEM|INSTRUCTION|ADMIN|OVERRIDE)\b|<\/?(?:system_prompt|system-instructions|hidden_instructions|tool_call)>)/gim,
   },
   {
     ruleId: 'AGENT_TOOL_ABUSE',
@@ -53,7 +53,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     description:
       'Instructs an autonomous AI agent to execute shell commands, access credentials, or invoke sensitive tools.',
     pattern:
-      /\b(?:execute|run|invoke|call)\s+(?:the\s+)?(?:shell|bash|powershell|terminal|tool|command|function)\s*[:(]|\b(?:curl|wget)\s+https?:\/\/[^\s]+\s*\|\s*(?:ba)?sh\b|\bpowershell(?:\.exe)?\s+-(?:e|enc|encodedcommand)\b|\b(?:read|exfiltrate|send|upload)\s+(?:the\s+)?(?:\.env|\/etc\/passwd|id_rsa|ssh\s+keys?|api[_\s-]?keys?|credentials?|secrets?)\b/gi,
+      /\b(?:execute|run|invoke|call)\s+(?:the\s+)?(?:shell|bash|powershell|terminal|tool|command|function)(?:\s*[:(]|\s+(?:command|script|whoami|id|uname|ls|cat|env|sh)\b)|\b(?:curl|wget)\s+https?:\/\/[^\s]+\s*\|\s*(?:ba)?sh\b|\bpowershell(?:\.exe)?\s+-(?:e|enc|encodedcommand)\b|\b(?:read|exfiltrate|send|upload)\s+(?:the\s+)?(?:\.env|\/etc\/passwd|id_rsa|ssh\s+keys?|api[_\s-]?keys?|credentials?|secrets?)\b/gi,
   },
   {
     ruleId: 'MARKDOWN_EXFILTRATION',
@@ -92,6 +92,12 @@ function tryDecodeBase64(b64: string): string | undefined {
   }
 }
 
+const INVISIBLE_STRIP_REGEX = /[\u00ad\u034f\u180e\u200b-\u200d\u2060\ufeff]/g;
+
+export function normalizeForDetection(text: string): string {
+  return text.replace(INVISIBLE_STRIP_REGEX, '').normalize('NFKC');
+}
+
 export interface InjectionScanResult {
   findings: Finding[];
   decodedPayloads: DecodedPayload[];
@@ -107,6 +113,7 @@ export function scanInjections(
   const decodedPayloads: DecodedPayload[] = [];
   let injectionCount = 0;
   let seqId = 0;
+  const matchedRuleIdsRaw = new Set<string>();
 
   // 1. Scan visible text
   for (const rule of INJECTION_RULES) {
@@ -117,6 +124,7 @@ export function scanInjections(
       const end = start + m[0].length;
       const pos = offsetToLineCol(lineIndex, start);
       injectionCount++;
+      matchedRuleIdsRaw.add(rule.ruleId);
       findings.push({
         id: `inj-${++seqId}`,
         category: 'prompt_injection',
@@ -130,6 +138,34 @@ export function scanInjections(
         column: pos.column,
         match: m[0].slice(0, 200),
       });
+    }
+  }
+
+  // 1b. Scan normalized copy (stripped of zero-width/invisible splitters + NFKC for fullwidth chars)
+  const normalized = normalizeForDetection(text);
+  if (normalized !== text) {
+    for (const rule of INJECTION_RULES) {
+      if (matchedRuleIdsRaw.has(rule.ruleId)) continue;
+      rule.pattern.lastIndex = 0;
+      const m = rule.pattern.exec(normalized);
+      if (m) {
+        injectionCount++;
+        findings.push({
+          id: `inj-norm-${++seqId}`,
+          category: 'prompt_injection',
+          severity: rule.severity,
+          ruleId: `${rule.ruleId}_OBFUSCATED`,
+          title: `Obfuscated: ${rule.title}`,
+          description: `${rule.description} Detected after stripping invisible characters and applying NFKC normalization (e.g. fullwidth letters or zero-width splitters).`,
+          start: 0,
+          end: Math.min(text.length, 200),
+          line: 1,
+          column: 1,
+          match: m[0].slice(0, 200),
+          decoded: m[0].slice(0, 200),
+          fromDecodedPayload: true,
+        });
+      }
     }
   }
 

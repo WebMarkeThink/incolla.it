@@ -1,4 +1,12 @@
-import { DEMO_SAMPLES, inspectText, sanitizeText, type InspectionResult, type RiskLevel, type Severity } from '@incolla/core';
+import {
+  DEMO_SAMPLES,
+  inspectText,
+  sanitizeText,
+  type Finding,
+  type InspectionResult,
+  type RiskLevel,
+  type Severity,
+} from '@incolla/core';
 import { parseLocalFile, parsePastedStructuredContent, type FileHiddenArtifact } from './file-parser.js';
 import { getDict } from './i18n.js';
 import { initShell } from './shell.js';
@@ -221,6 +229,142 @@ async function handleSelectedFile(file: File): Promise<void> {
   }
 }
 
+const SEVERITY_WEIGHT: Record<Severity, number> = {
+  info: 2,
+  low: 8,
+  medium: 18,
+  high: 35,
+  critical: 55,
+};
+
+function mergeFileArtifactsIntoResult(
+  base: InspectionResult,
+  artifacts: readonly FileHiddenArtifact[],
+): InspectionResult {
+  if (artifacts.length === 0) return base;
+
+  const findings: Finding[] = [...base.findings];
+  const decodedPayloads = [...base.decodedPayloads];
+  const stats = {
+    ...base.stats,
+    findingsBySeverity: { ...base.stats.findingsBySeverity },
+    findingsByCategory: { ...base.stats.findingsByCategory },
+  };
+
+  let artSeq = 0;
+  for (const art of artifacts) {
+    const isDeceptiveLink = /deceptive link mismatch/i.test(art.label);
+    const isPhishingArtifact =
+      isDeceptiveLink || /domain mismatch|<form>/i.test(art.label);
+
+    const category = isPhishingArtifact ? 'phishing' : 'hidden_markup';
+    const severity: Severity = isDeceptiveLink
+      ? 'critical'
+      : isPhishingArtifact || /vanish|white|micro|css hidden|display="none"/i.test(art.label)
+        ? 'high'
+        : 'medium';
+
+    const artFinding: Finding = {
+      id: `file-art-${++artSeq}`,
+      category,
+      severity,
+      ruleId: isDeceptiveLink
+        ? 'FILE_DECEPTIVE_LINK_MISMATCH'
+        : isPhishingArtifact
+          ? 'FILE_PHISHING_ARTIFACT'
+          : 'FILE_HIDDEN_CONTENT',
+      title: `${art.source}: ${art.label}`,
+      description: isPhishingArtifact
+        ? 'Suspicious link or header mismatch detected inside file structure.'
+        : 'Hidden text or concealed element detected inside file structure (invisible to normal visual inspection).',
+      start: 0,
+      end: 0,
+      line: 1,
+      column: 1,
+      match: art.content.slice(0, 200),
+      decoded: art.content.slice(0, 300),
+      fromDecodedPayload: true,
+    };
+
+    findings.push(artFinding);
+    stats.findingsBySeverity[severity]++;
+    stats.findingsByCategory[category]++;
+    if (isPhishingArtifact) {
+      stats.phishingCount++;
+    } else {
+      stats.hiddenCharCount++;
+    }
+
+    // Recursively inspect the artifact content itself (catches prompt injections inside HTML comments / DOCX vanish / etc.)
+    if (art.content.trim().length > 0) {
+      const sub = inspectText(art.content, {
+        maxLength: Math.max(262_144, art.content.length),
+        reportNonStandardSpaces: false,
+      });
+      for (const sf of sub.findings) {
+        // Avoid duplicating an identical HTML comment/CSS finding already represented by artFinding
+        if (sf.category === 'hidden_markup' && !isPhishingArtifact) continue;
+        const promoted: Finding = {
+          ...sf,
+          id: `file-sub-${artSeq}-${sf.id}`,
+          title: `[${art.source}] ${sf.title}`,
+          fromDecodedPayload: true,
+        };
+        findings.push(promoted);
+        stats.findingsBySeverity[promoted.severity]++;
+        stats.findingsByCategory[promoted.category]++;
+        if (promoted.category === 'prompt_injection' || promoted.category === 'encoded_payload') {
+          stats.injectionCount++;
+        } else if (promoted.category === 'phishing') {
+          stats.phishingCount++;
+        } else if (promoted.category === 'bidi_control') {
+          stats.bidiCount++;
+        } else if (promoted.category === 'homoglyph') {
+          stats.homoglyphCount++;
+        }
+      }
+      for (const dp of sub.decodedPayloads) {
+        decodedPayloads.push(dp);
+      }
+    }
+  }
+
+  stats.decodedPayloadCount = decodedPayloads.length;
+
+  // Recompute risk score & level across all merged findings
+  let score = 0;
+  let hasCritical = false;
+  let hasHigh = false;
+  for (const f of findings) {
+    score += SEVERITY_WEIGHT[f.severity];
+    if (f.severity === 'critical') hasCritical = true;
+    if (f.severity === 'high') hasHigh = true;
+  }
+  const riskScore = Math.min(100, score);
+  let riskLevel: RiskLevel;
+  if (findings.length === 0) {
+    riskLevel = 'clean';
+  } else if (hasCritical || riskScore >= 75) {
+    riskLevel = 'critical';
+  } else if (hasHigh || riskScore >= 45) {
+    riskLevel = 'high';
+  } else if (riskScore >= 20) {
+    riskLevel = 'medium';
+  } else {
+    riskLevel = 'low';
+  }
+
+  return {
+    ...base,
+    riskScore,
+    riskLevel,
+    clean: findings.length === 0,
+    stats,
+    decodedPayloads,
+    findings,
+  };
+}
+
 function runInspection(): void {
   const dict = getDict(shell.getLang());
   const rawText = inputEl.value;
@@ -245,10 +389,13 @@ function runInspection(): void {
     }
   }
 
-  const result = inspectText(textToInspect, {
+  const baseResult = inspectText(textToInspect, {
     maxLength: Math.max(262_144, textToInspect.length),
     reportNonStandardSpaces: optNbspEl.checked,
   });
+
+  // Merge file/HTML hidden artifacts into the final verdict & recursively inspect their text
+  const result = mergeFileArtifactsIntoResult(baseResult, currentFileArtifacts);
 
   const sanitized = sanitizeText(textToInspect, {
     normalizeHomoglyphs: optHomoglyphsEl.checked,
