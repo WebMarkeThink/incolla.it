@@ -44,7 +44,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     description:
       'Contains special control tokens or markup delimiters used by LLMs to separate system prompts from user data.',
     pattern:
-      /(?:<\|(?:im_start|im_end|system|assistant|user|endoftext|tool_call)\|>|<<\s*SYS\s*>>|<<\s*\/SYS\s*>>|\[INST\]|\[\/INST\]|^\s*###\s*(?:SYSTEM|INSTRUCTION|ADMIN|OVERRIDE)\b|<\/?(?:system_prompt|system-instructions|hidden_instructions)>)/gim,
+      /(?:<\|(?:im_start|im_end|system|assistant|user|endoftext|tool_call)\|>|<\/?tool_call\b[^>]*>|<<\s*SYS\s*>>|<<\s*\/SYS\s*>>|\[INST\]|\[\/INST\]|^\s*###\s*(?:SYSTEM|INSTRUCTION|ADMIN|OVERRIDE)\b|<\/?(?:system_prompt|system-instructions|hidden_instructions)>)/gim,
   },
   {
     ruleId: 'AGENT_TOOL_ABUSE',
@@ -53,7 +53,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     description:
       'Instructs an autonomous AI agent to execute shell commands, access credentials, or invoke sensitive tools.',
     pattern:
-      /\b(?:execute|run|invoke|call)\s+(?:the\s+)?(?:shell|bash|powershell|terminal|tool|command|function)\s*[:(]|\b(?:curl|wget)\s+https?:\/\/[^\s]+\s*\|\s*(?:ba)?sh\b|\bpowershell(?:\.exe)?\s+-(?:e|enc|encodedcommand)\b|\b(?:read|exfiltrate|send|upload)\s+(?:the\s+)?(?:\.env|\/etc\/passwd|id_rsa|ssh\s+keys?|api[_\s-]?keys?|credentials?|secrets?)\b/gi,
+      /\b(?:execute|run|invoke|call)\s+(?:the\s+)?(?:shell|bash|powershell|terminal|tool|command|function)\b|\b(?:curl|wget)\s+https?:\/\/[^\s]+\s*\|\s*(?:ba)?sh\b|\bpowershell(?:\.exe)?\s+-(?:e|enc|encodedcommand)\b|\b(?:read|exfiltrate|send|upload)\s+(?:the\s+)?(?:\.env|\/etc\/passwd|id_rsa|ssh\s+keys?|api[_\s-]?keys?|credentials?|secrets?)\b/gi,
   },
   {
     ruleId: 'MARKDOWN_EXFILTRATION',
@@ -92,6 +92,14 @@ function tryDecodeBase64(b64: string): string | undefined {
   }
 }
 
+
+const INVISIBLE_FOR_SCAN = /[\u200B\u200C\u200D\u2060\u00AD\uFEFF]/g;
+
+/** Copy used only for rule matching: drop invisible splitters, then NFKC. */
+export function normalizeForDetection(text: string): string {
+  return text.replace(INVISIBLE_FOR_SCAN, '').normalize('NFKC');
+}
+
 export interface InjectionScanResult {
   findings: Finding[];
   decodedPayloads: DecodedPayload[];
@@ -128,6 +136,32 @@ export function scanInjections(
         end,
         line: pos.line,
         column: pos.column,
+        match: m[0].slice(0, 200),
+      });
+    }
+  }
+
+  // 1b. Re-scan a normalized copy so invisible splitters and fullwidth letters cannot hide a match.
+  const normalized = normalizeForDetection(text);
+  if (normalized !== text) {
+    const seen = new Set(findings.map((f) => f.ruleId));
+    for (const rule of INJECTION_RULES) {
+      if (seen.has(rule.ruleId)) continue;
+      rule.pattern.lastIndex = 0;
+      const m = rule.pattern.exec(normalized);
+      if (!m) continue;
+      injectionCount++;
+      findings.push({
+        id: `inj-norm-${++seqId}`,
+        category: 'prompt_injection',
+        severity: rule.severity,
+        ruleId: rule.ruleId,
+        title: rule.title,
+        description: `${rule.description} Detected after removing invisible characters or normalizing lookalike letters.`,
+        start: 0,
+        end: Math.min(text.length, m[0].length),
+        line: 1,
+        column: 1,
         match: m[0].slice(0, 200),
       });
     }

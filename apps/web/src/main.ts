@@ -221,6 +221,57 @@ async function handleSelectedFile(file: File): Promise<void> {
   }
 }
 
+
+function mergeFileArtifacts(result: InspectionResult, artifacts: readonly FileHiddenArtifact[]): void {
+  if (artifacts.length === 0) return;
+  const weights: Record<Severity, number> = { info: 2, low: 8, medium: 18, high: 35, critical: 55 };
+  for (const art of artifacts) {
+    const deceptive = /deceptive link mismatch/i.test(art.label);
+    const nested = inspectText(art.content, { reportNonStandardSpaces: true });
+    for (const finding of nested.findings) {
+      result.findings.push({
+        ...finding,
+        id: `file-${result.findings.length + 1}-${finding.id}`,
+        description: `${finding.description} Found inside hidden file content: ${art.label}.`,
+      });
+    }
+    result.findings.push({
+      id: `file-hidden-${result.findings.length + 1}`,
+      category: deceptive ? 'phishing' : 'encoded_payload',
+      severity: deceptive ? 'high' : 'medium',
+      ruleId: deceptive ? 'PHISHING_LINK_MISMATCH' : 'FILE_HIDDEN_CONTENT',
+      title: art.label,
+      description: `Hidden content extracted from the file (${art.source}).`,
+      start: 0,
+      end: 0,
+      line: 1,
+      column: 1,
+      match: art.content.slice(0, 200),
+    });
+  }
+
+  let score = 0;
+  let hasCritical = false;
+  let hasHigh = false;
+  const bySeverity = { info: 0, low: 0, medium: 0, high: 0, critical: 0 };
+  for (const f of result.findings) {
+    score += weights[f.severity];
+    bySeverity[f.severity]++;
+    if (f.severity === 'critical') hasCritical = true;
+    if (f.severity === 'high') hasHigh = true;
+  }
+  const capped = Math.min(100, score);
+  result.riskScore = capped;
+  if (hasCritical || capped >= 75) result.riskLevel = 'critical';
+  else if (hasHigh || capped >= 45) result.riskLevel = 'high';
+  else if (capped >= 20) result.riskLevel = 'medium';
+  else result.riskLevel = 'low';
+  result.clean = result.findings.length === 0;
+  result.stats.findingsBySeverity = bySeverity;
+  result.stats.injectionCount = result.findings.filter((f) => f.category === 'prompt_injection').length;
+  result.stats.phishingCount = result.findings.filter((f) => f.category === 'phishing').length;
+}
+
 function runInspection(): void {
   const dict = getDict(shell.getLang());
   const rawText = inputEl.value;
@@ -249,6 +300,7 @@ function runInspection(): void {
     maxLength: Math.max(262_144, textToInspect.length),
     reportNonStandardSpaces: optNbspEl.checked,
   });
+  mergeFileArtifacts(result, currentFileArtifacts);
 
   const sanitized = sanitizeText(textToInspect, {
     normalizeHomoglyphs: optHomoglyphsEl.checked,

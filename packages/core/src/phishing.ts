@@ -164,6 +164,32 @@ function isOfficialDomain(hostname: string): boolean {
   return false;
 }
 
+
+const TYPOSQUAT_BRANDS = ['paypal', 'google', 'postepay', 'poste', 'unicredit', 'amazon', 'apple', 'microsoft', 'netflix'];
+
+function typosquatSkeleton(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/rn/g, 'm')
+    .replace(/[1l|]/g, 'i')
+    .replace(/0/g, 'o')
+    .replace(/5/g, 's')
+    .replace(/3/g, 'e');
+}
+
+function looksLikeTyposquat(host: string): string | null {
+  const labels = host.toLowerCase().split('.').filter(Boolean);
+  if (labels.length < 2) return null;
+  const label = labels[labels.length - 2] ?? '';
+  if (!label || isOfficialDomain(host)) return null;
+  const skel = typosquatSkeleton(label);
+  for (const brand of TYPOSQUAT_BRANDS) {
+    if (label === brand) continue;
+    if (skel === typosquatSkeleton(brand) && label !== brand) return brand;
+  }
+  return null;
+}
+
 export interface PhishingScanResult {
   findings: Finding[];
   phishingCount: number;
@@ -362,6 +388,27 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
       return;
     }
 
+    // 2d-bis. Latin typosquatting such as paypa1.com or paypai.com
+    const typoBrand = looksLikeTyposquat(host);
+    if (typoBrand) {
+      coveredRanges.push({ start, end });
+      phishingCount++;
+      findings.push({
+        id: `phish-url-${++seqId}`,
+        category: 'phishing',
+        severity: 'high',
+        ruleId: 'PHISHING_TYPOSQUAT',
+        title: `Lookalike domain for ${typoBrand} (${host})`,
+        description: `Domain "${host}" differs from the brand "${typoBrand}" by lookalike Latin letters or digits.`,
+        start,
+        end,
+        line: pos.line,
+        column: pos.column,
+        match: rawUrl.slice(0, 200),
+      });
+      return;
+    }
+
     // 2e. Brand impersonation on non-official domain
     if (IMPERSONATED_BRAND_REGEX.test(host) && !isOfficialDomain(host)) {
       coveredRanges.push({ start, end });
@@ -444,6 +491,40 @@ export function scanPhishing(text: string, lineIndex: LineIndex): PhishingScanRe
     // Skip email addresses (preceded by @ or followed by @)
     if (start > 0 && text[start - 1] === '@') continue;
     inspectUrlCandidate(raw, start, end, false);
+  }
+
+
+  // 4. Markdown links whose visible URL points at a different host
+  const MD_LINK = /\[(https?:\/\/[^\]\s]+)\]\((https?:\/\/[^)\s]+)\)/gi;
+  let mdMatch: RegExpExecArray | null;
+  while ((mdMatch = MD_LINK.exec(text)) !== null) {
+    const visible = mdMatch[1] ?? '';
+    const href = mdMatch[2] ?? '';
+    try {
+      const visHost = new URL(visible).hostname.toLowerCase();
+      const realHost = new URL(href).hostname.toLowerCase();
+      if (visHost && realHost && visHost !== realHost) {
+        const start = mdMatch.index;
+        const end = start + mdMatch[0].length;
+        const pos = offsetToLineCol(lineIndex, start);
+        phishingCount++;
+        findings.push({
+          id: `phish-md-${++seqId}`,
+          category: 'phishing',
+          severity: 'critical',
+          ruleId: 'PHISHING_LINK_MISMATCH',
+          title: `Deceptive Markdown link (${visHost} → ${realHost})`,
+          description: `The visible link shows ${visHost}, but the destination is ${realHost}.`,
+          start,
+          end,
+          line: pos.line,
+          column: pos.column,
+          match: mdMatch[0].slice(0, 200),
+        });
+      }
+    } catch {
+      // ignore malformed URLs
+    }
   }
 
   return { findings, phishingCount };

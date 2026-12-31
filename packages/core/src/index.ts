@@ -13,6 +13,7 @@ import type {
   Severity,
 } from './types.js';
 import { buildLineIndex, scanUnicode } from './unicode.js';
+import { normalizeForDetection } from './injection.js';
 
 export const CORE_VERSION = '0.1.0';
 export const DEFAULT_MAX_LENGTH = 262_144; // 256 KB
@@ -98,6 +99,40 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
     ...injectionRes.findings,
     ...phishingRes.findings,
   ].sort((a, b) => a.start - b.start || a.end - b.end);
+
+
+  const hiddenHtml =
+    /<(?:span|div|p|font|td|a)\b[^>]*(?:style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0|font-size\s*:\s*0|color\s*:\s*(?:#fff(?:fff)?|white))[^"']*["']|\shidden(?:\s|>|=))[^>]*>[\s\S]*?<\/(?:span|div|p|font|td|a)>|<!--([\s\S]*?)-->/gi;
+  hiddenHtml.lastIndex = 0;
+  let hiddenMatch: RegExpExecArray | null;
+  while ((hiddenMatch = hiddenHtml.exec(input)) !== null) {
+    const start = hiddenMatch.index;
+    const end = start + hiddenMatch[0].length;
+    findings.push({
+      id: `html-hidden-${findings.length + 1}`,
+      category: 'encoded_payload',
+      severity: 'medium',
+      ruleId: 'HTML_HIDDEN_CONTENT',
+      title: 'Hidden HTML content',
+      description: 'HTML hides text with a comment, display:none, visibility:hidden, opacity:0, font-size:0, white text, or the hidden attribute.',
+      start,
+      end,
+      line: 1,
+      column: start + 1,
+      match: hiddenMatch[0].slice(0, 200),
+    });
+  }
+
+  const normalizedPhish = normalizeForDetection(input);
+  if (normalizedPhish !== input) {
+    const extra = scanPhishing(normalizedPhish, buildLineIndex(normalizedPhish));
+    const seen = new Set(findings.map((f) => f.ruleId));
+    for (const f of extra.findings) {
+      if (seen.has(f.ruleId)) continue;
+      findings.push({ ...f, id: `${f.id}-norm` });
+      seen.add(f.ruleId);
+    }
+  }
 
   const findingsBySeverity = emptySeverityCounts();
   const findingsByCategory = emptyCategoryCounts();
