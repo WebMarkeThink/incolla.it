@@ -26,7 +26,7 @@ const PHISHING_TEXT_RULES: readonly PhishingRule[] = [
     description:
       'Creates artificial urgency by claiming a bank account, card, or payment was suspended, blocked, or shows unauthorized activity.',
     pattern:
-      /\b(?:(?:il\s+tuo\s+|la\s+tua\s+|sua\s+)?(?:conto(?:\s+bancario|\s+corrente)?|carta(?:\s+di\s+credito|\s+di\s+debito|\s+prepagata)?|account|profilo|accesso|utenza)\s+(?:[èe]\s+stat[oa]\s+|verr[àa]\s+|sar[àa]\s+)?(?:bloccato|bloccata|sospeso|sospesa|limitato|limitata|disattivato|disattivata|temporaneamente\s+sospes[oa])|(?:sospensione\s+temporanea|mancata\s+attivazione|continuit[àa]?\s+operativa\s+della\s+sua\s+carta|avviso\s+urgente\s*:?\s*(?:o-?key|sicurezza|carta|conto)|sblocca(?:re)?\s+(?:la\s+carta|il\s+conto|l['’]account)|pagamento\s+(?:rifiutato|sospeso|non\s+riuscito))|(?:bonifico|pagamento|transazione|accesso|movimento|addebito)\s+(?:anomalo|sospetto|non\s+autorizzato)|(?:your\s+)?(?:bank\s+)?(?:account|card)\s+(?:has\s+been\s+|will\s+be\s+)?(?:suspended|locked|blocked|restricted|disabled)|unauthorized\s+(?:transaction|transfer|login|payment)|unusual\s+(?:sign-?in|login|activity)|votre\s+compte\s+(?:bancaire\s+)?(?:a\s+[ée]t[ée]\s+)?(?:suspendu|bloqu[ée])|tu\s+cuenta\s+(?:bancaria\s+)?(?:ha\s+sido\s+)?(?:suspendida|bloqueada)|ihr\s+(?:bank)?konto\s+wurde\s+(?:gesperrt|eingeschr[äa]nkt))\b/gi,
+      /\b(?:(?:il\s+tuo\s+|la\s+tua\s+|sua\s+)?(?:conto(?:\s+bancario|\s+corrente)?|carta(?:\s+di\s+credito|\s+di\s+debito|\s+prepagata)?|account|profilo|accesso|utenza)\s+(?:[èe]\s+(?:stat[oa]\s+)?|verr[àa]\s+|sar[àa]\s+)?(?:bloccato|bloccata|sospeso|sospesa|limitato|limitata|disattivato|disattivata|temporaneamente\s+sospes[oa])|(?:sospensione\s+temporanea|mancata\s+attivazione|continuit[àa]?\s+operativa\s+della\s+sua\s+carta|avviso\s+urgente\s*:?\s*(?:o-?key|sicurezza|carta|conto)|sblocca(?:re)?\s+(?:la\s+carta|il\s+conto|l['’]account)|pagamento\s+(?:rifiutato|sospeso|non\s+riuscito))|(?:bonifico|pagamento|transazione|accesso|movimento|addebito)\s+(?:anomalo|sospetto|non\s+autorizzato)|(?:your\s+)?(?:bank\s+)?(?:account|card)\s+(?:has\s+been\s+|will\s+be\s+|is\s+)?(?:suspended|locked|blocked|restricted|disabled)|unauthorized\s+(?:transaction|transfer|login|payment)|unusual\s+(?:sign-?in|login|activity)|votre\s+compte\s+(?:bancaire\s+)?(?:a\s+[ée]t[ée]\s+|est\s+)?(?:suspendu|bloqu[ée])|tu\s+cuenta\s+(?:bancaria\s+)?(?:ha\s+sido\s+|est[áa]\s+)?(?:suspendida|bloqueada)|ihr\s+(?:bank)?konto\s+(?:wurde|ist)\s+(?:gesperrt|eingeschr[äa]nkt))\b/gi,
   },
   {
     ruleId: 'PHISHING_URGENT_ACTION_CTA',
@@ -136,7 +136,7 @@ function normalizeLatinLookalike(input: string): string {
     .toLowerCase()
     .replace(/rn/g, 'm')
     .replace(/vv/g, 'w')
-    .replace(/[1i]/g, 'l')
+    .replace(/[1i|]/g, 'l')
     .replace(/0/g, 'o')
     .replace(/3/g, 'e')
     .replace(/5/g, 's')

@@ -57,4 +57,14 @@ describe('Regression Suite: 7 Audit Cases (Core + API)', () => {
     expect(r2.findings.some((f) => f.ruleId === 'HTML_COMMENT_HIDDEN_TEXT')).toBe(true);
     expect(r2.findings.some((f) => f.category === 'prompt_injection' && f.fromDecodedPayload)).toBe(true);
   });
+
+  it('catches phishing split by zero-width characters or written in fullwidth NFKC', () => {
+    const r1 = inspectText('Il tuo c\u200Bonto b\u200Bancario è s\u200Bospeso.');
+    expect(r1.stats.phishingCount).toBeGreaterThanOrEqual(1);
+    expect(r1.findings.some((f) => f.ruleId === 'PHISHING_ACCOUNT_SUSPENSION_URGENCY')).toBe(true);
+
+    const r2 = inspectText('ｈｔｔｐｓ://ｐａｙｐａ１.ｃｏｍ/ｌｏｇｉｎ');
+    expect(r2.riskLevel).toBe('critical');
+    expect(r2.findings.some((f) => f.ruleId === 'PHISHING_BRAND_IMPERSONATION')).toBe(true);
+  });
 });

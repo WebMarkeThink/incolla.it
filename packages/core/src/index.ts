@@ -1,5 +1,5 @@
 import { scanHomoglyphs } from './homoglyphs.js';
-import { scanInjections } from './injection.js';
+import { normalizeForDetection, scanInjections } from './injection.js';
 import { scanHiddenMarkup } from './markup.js';
 import { scanPhishing } from './phishing.js';
 import { sanitizeText } from './sanitize.js';
@@ -95,6 +95,23 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
   const injectionRes = scanInjections(input, lineIndex, preDecodedPayloads);
   const phishingRes = scanPhishing(input, lineIndex);
 
+  // Also run phishing detection on NFKC + invisible-stripped copy (e.g. "c\u200Bonto b\u200Bancario s\u200Bospeso" or fullwidth URLs)
+  const extraPhishingFindings: Finding[] = [];
+  const normalizedForPhish = normalizeForDetection(input);
+  if (normalizedForPhish !== input) {
+    const extraPhish = scanPhishing(normalizedForPhish, buildLineIndex(normalizedForPhish));
+    const seenPhishRules = new Set(phishingRes.findings.map((f) => f.ruleId));
+    for (const f of extraPhish.findings) {
+      if (seenPhishRules.has(f.ruleId)) continue;
+      seenPhishRules.add(f.ruleId);
+      extraPhishingFindings.push({
+        ...f,
+        id: `${f.id}-norm`,
+        fromDecodedPayload: true,
+      });
+    }
+  }
+
   const decodedPayloads = [...preDecodedPayloads, ...injectionRes.decodedPayloads];
   const findings = [
     ...unicodeRes.findings,
@@ -102,6 +119,7 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
     ...homoglyphRes.findings,
     ...injectionRes.findings,
     ...phishingRes.findings,
+    ...extraPhishingFindings,
   ].sort((a, b) => a.start - b.start || a.end - b.end);
 
   const findingsBySeverity = emptySeverityCounts();
@@ -126,7 +144,7 @@ export function inspectText(input: string, options: InspectOptions = {}): Inspec
     bidiCount: unicodeRes.bidiCount,
     homoglyphCount: homoglyphRes.homoglyphCount,
     injectionCount: injectionRes.injectionCount,
-    phishingCount: phishingRes.phishingCount,
+    phishingCount: phishingRes.phishingCount + extraPhishingFindings.length,
     decodedPayloadCount: decodedPayloads.length,
     findingsBySeverity,
     findingsByCategory,
